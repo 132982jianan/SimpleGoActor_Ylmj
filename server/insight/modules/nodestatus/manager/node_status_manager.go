@@ -2,12 +2,12 @@ package manager
 
 import (
 	"fmt"
-	"math"
 	"sync"
 
 	"simplegoactor/server/common/etcd"
 	"simplegoactor/server/common/proto/rpcpb"
 	"simplegoactor/server/common/rpc"
+	commonutil "simplegoactor/server/common/util"
 	"simplegoactor/server/insight/modules/gateway/httputil"
 	"simplegoactor/server/insight/modules/nodestatus/model"
 )
@@ -76,8 +76,8 @@ func (nodeStatusManager *NodeStatusManager) collectSingleNode(
 	if runtimeStats, err := rpc.CallRuntimeStats(nodeInfo.Kind, nodeInfo.RoutingID()); err == nil && runtimeStats != nil {
 		item.Healthy = true
 		item.UptimeMs = runtimeStats.GetUptimeMs()
-		item.AllocMB = roundTwoDecimals(float64(runtimeStats.GetAllocBytes()) / (1024 * 1024))
-		item.SysMB = roundTwoDecimals(float64(runtimeStats.GetSysBytes()) / (1024 * 1024))
+		item.AllocMB = commonutil.RoundTwoDecimals(float64(runtimeStats.GetAllocBytes()) / (1024 * 1024))
+		item.SysMB = commonutil.RoundTwoDecimals(float64(runtimeStats.GetSysBytes()) / (1024 * 1024))
 		item.Goroutines = runtimeStats.GetGoroutines()
 		item.TotalActors = runtimeStats.GetTotalActors()
 		item.TotalMailboxDepth = runtimeStats.GetTotalMailboxDepth()
@@ -114,7 +114,7 @@ func (nodeStatusManager *NodeStatusManager) HandleGetNodeActors(rawKind string, 
 	for _, groupStat := range runtimeStats.GetActorGroups() {
 		var avgCostMs float64
 		if groupStat.GetProcessedCount() > 0 {
-			avgCostMs = roundTwoDecimals(float64(groupStat.GetTotalCostUs()) / float64(groupStat.GetProcessedCount()) / 1000.0)
+			avgCostMs = commonutil.RoundTwoDecimals(float64(groupStat.GetTotalCostUs()) / float64(groupStat.GetProcessedCount()) / 1000.0)
 		}
 		groups = append(groups, model.ActorGroupStatItem{
 			ActorType:      groupStat.GetActorType(),
@@ -122,7 +122,7 @@ func (nodeStatusManager *NodeStatusManager) HandleGetNodeActors(rawKind string, 
 			MailboxDepth:   groupStat.GetMailboxDepth(),
 			ProcessedCount: groupStat.GetProcessedCount(),
 			AvgCostMs:      avgCostMs,
-			MaxCostMs:      roundTwoDecimals(float64(groupStat.GetMaxCostUs()) / 1000.0),
+			MaxCostMs:      commonutil.RoundTwoDecimals(float64(groupStat.GetMaxCostUs()) / 1000.0),
 		})
 	}
 
@@ -130,17 +130,10 @@ func (nodeStatusManager *NodeStatusManager) HandleGetNodeActors(rawKind string, 
 		Kind:              string(nodeKind),
 		RoutingID:         routingID,
 		UptimeMs:          runtimeStats.GetUptimeMs(),
-		AllocMB:           roundTwoDecimals(float64(runtimeStats.GetAllocBytes()) / (1024 * 1024)),
+		AllocMB:           commonutil.RoundTwoDecimals(float64(runtimeStats.GetAllocBytes()) / (1024 * 1024)),
 		Goroutines:        runtimeStats.GetGoroutines(),
 		TotalActors:       runtimeStats.GetTotalActors(),
 		TotalMailboxDepth: runtimeStats.GetTotalMailboxDepth(),
 		ActorGroups:       groups,
 	}, nil
-}
-
-/*
-功能: roundTwoDecimals 将浮点数四舍五入保留两位小数
-*/
-func roundTwoDecimals(value float64) float64 {
-	return math.Round(value*100) / 100
 }

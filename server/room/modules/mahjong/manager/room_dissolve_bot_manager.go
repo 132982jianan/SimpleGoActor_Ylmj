@@ -39,7 +39,7 @@ func (roomDissolveBotManager *RoomDissolveBotManager) HandleDissolveStart(
 	if room.NumOfGames == 0 && room.Game == nil {
 		return &rpcpb.RoomDissolveStartAnswer{ErrorCode: int32(clientpb.ErrorCode_ROOM_GAME_NOT_BEGAN)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomDissolveStartAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -81,7 +81,7 @@ func (roomDissolveBotManager *RoomDissolveBotManager) HandleDissolveVote(
 	if room.Dissolve == nil {
 		return &rpcpb.RoomDissolveVoteAnswer{ErrorCode: int32(clientpb.ErrorCode_ROOM_DISSOLVE_NOT_ACTIVE)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomDissolveVoteAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -166,7 +166,7 @@ func (roomDissolveBotManager *RoomDissolveBotManager) HandleSendChat(
 	if room == nil || room.Destroyed {
 		return &rpcpb.RoomSendChatAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_ROOM_NOT_FOUND)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomSendChatAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -197,7 +197,7 @@ func (roomDissolveBotManager *RoomDissolveBotManager) HandleSendQuickChat(
 	if room == nil || room.Destroyed {
 		return &rpcpb.RoomSendQuickChatAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_ROOM_NOT_FOUND)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomSendQuickChatAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -223,7 +223,7 @@ func (roomDissolveBotManager *RoomDissolveBotManager) HandleSendEmoji(
 	if room == nil || room.Destroyed {
 		return &rpcpb.RoomSendEmojiAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_ROOM_NOT_FOUND)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomSendEmojiAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -249,7 +249,7 @@ func (roomDissolveBotManager *RoomDissolveBotManager) HandleSendVoice(
 	if room == nil || room.Destroyed {
 		return &rpcpb.RoomSendVoiceAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_ROOM_NOT_FOUND)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomSendVoiceAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -355,7 +355,7 @@ func (roomDissolveBotManager *RoomDissolveBotManager) stepOneBotDecision(roomAct
 			}
 		}
 		// 2. 若无其他真人待胡，则响应机器人的杠/碰操作
-		if !hasAnyOtherSeatCanHu(game, define.MahjongSeatNone) {
+		if !util.HasAnyOtherSeatCanHu(game, define.MahjongSeatNone) {
 			for i := int32(0); i < 4; i++ {
 				if !room.Seats[i].IsBot {
 					continue

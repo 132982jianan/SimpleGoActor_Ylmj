@@ -259,7 +259,7 @@ func (container *Container) injectBean(bean any) error {
 
 		resolvedBean, err := container.Resolve(fieldMeta.Type)
 		if err != nil {
-			if optional && isNotFoundError(err) {
+			if optional && container.isNotFoundError(err) {
 				continue
 			}
 			return fmt.Errorf("di: inject %v.%s failed: %w", beanType, fieldMeta.Name, err)
@@ -282,9 +282,9 @@ func (container *Container) injectBean(bean any) error {
 }
 
 /*
-功能: isNotFoundError 判断错误是否为 MongoDB 文档不存在错误
+功能: isNotFoundError 判断错误是否为 DI 容器依赖缺失错误
 */
-func isNotFoundError(err error) bool {
+func (container *Container) isNotFoundError(err error) bool {
 	if err == nil {
 		return false
 	}

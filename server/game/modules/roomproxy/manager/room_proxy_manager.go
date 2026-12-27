@@ -6,6 +6,7 @@ import (
 	"simplegoactor/server/common/rpc"
 	"simplegoactor/server/game/modules/player"
 	playeractor "simplegoactor/server/game/modules/player/actor"
+	roomproxyutil "simplegoactor/server/game/modules/roomproxy/util"
 )
 
 /*
@@ -58,7 +59,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomReady(playerActor *playeract
 		PlayerId: playerActor.ID.PlayerID,
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_READY_RESP, &clientpb.RoomReadyResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -79,7 +80,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomHuanPai(playerActor *playera
 		Tile3:    req.GetTile3(),
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_HUAN_PAI_RESP, &clientpb.RoomHuanPaiResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -98,7 +99,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomDingQue(playerActor *playera
 		Suit:     int32(req.GetSuit()),
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_DING_QUE_RESP, &clientpb.RoomDingQueResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -117,7 +118,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomChuPai(playerActor *playerac
 		Tile:     req.GetTile(),
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_CHU_PAI_RESP, &clientpb.RoomChuPaiResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -135,7 +136,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomPeng(playerActor *playeracto
 		PlayerId: playerActor.ID.PlayerID,
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_PENG_RESP, &clientpb.RoomPengResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -154,7 +155,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomGang(playerActor *playeracto
 		Tile:     req.GetTile(),
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_GANG_RESP, &clientpb.RoomGangResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -172,7 +173,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomHu(playerActor *playeractor.
 		PlayerId: playerActor.ID.PlayerID,
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_HU_RESP, &clientpb.RoomHuResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -190,7 +191,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomGuo(playerActor *playeractor
 		PlayerId: playerActor.ID.PlayerID,
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_GUO_RESP, &clientpb.RoomGuoResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -207,7 +208,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomLeave(playerActor *playeract
 		RoomId:   roomID,
 		PlayerId: playerActor.ID.PlayerID,
 	})
-	code := resolveRpcErrorCode(err, ans)
+	code := roomproxyutil.ResolveRpcErrorCode(err, ans)
 	if code == clientpb.ErrorCode_ERROR_CODE_OK {
 		playerActor.State.Player.Doc.CurrentRoomID = ""
 		playerActor.State.Player.ActiveRoomNodeID = 0
@@ -231,7 +232,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomDismiss(playerActor *playera
 		PlayerId: playerActor.ID.PlayerID,
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_DISMISS_RESP, &clientpb.RoomDismissResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -249,7 +250,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomDissolveStart(playerActor *p
 		PlayerId: playerActor.ID.PlayerID,
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_DISSOLVE_START_RESP, &clientpb.RoomDissolveStartResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -268,7 +269,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomDissolveVote(playerActor *pl
 		Agree:    req.GetAgree(),
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_DISSOLVE_VOTE_RESP, &clientpb.RoomDissolveVoteResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -291,7 +292,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomAddBot(playerActor *playerac
 		addedCount = ans.GetAddedCount()
 	}
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_ADD_BOT_RESP, &clientpb.RoomAddBotResp{
-		Code:       resolveRpcErrorCode(err, ans),
+		Code:       roomproxyutil.ResolveRpcErrorCode(err, ans),
 		AddedCount: addedCount,
 	})
 }
@@ -316,7 +317,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomRemoveBot(playerActor *playe
 		removedCount = ans.GetRemovedCount()
 	}
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_REMOVE_BOT_RESP, &clientpb.RoomRemoveBotResp{
-		Code:         resolveRpcErrorCode(err, ans),
+		Code:         roomproxyutil.ResolveRpcErrorCode(err, ans),
 		RemovedCount: removedCount,
 	})
 }
@@ -336,7 +337,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomChat(playerActor *playeracto
 		Content:  req.GetContent(),
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_CHAT_RESP, &clientpb.RoomChatResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -355,7 +356,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomQuickChat(playerActor *playe
 		ChatId:   req.GetChatId(),
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_QUICK_CHAT_RESP, &clientpb.RoomQuickChatResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -374,7 +375,7 @@ func (roomProxyManager *RoomProxyManager) HandleRoomEmoji(playerActor *playeract
 		EmojiId:  req.GetEmojiId(),
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_EMOJI_RESP, &clientpb.RoomEmojiResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
 }
 
@@ -395,23 +396,6 @@ func (roomProxyManager *RoomProxyManager) HandleRoomVoice(playerActor *playeract
 		DurationMs: req.GetDurationMs(),
 	})
 	roomProxyManager.playerService.SendProtoToPlayer(playerActor, clientpb.MsgId_ROOM_VOICE_RESP, &clientpb.RoomVoiceResp{
-		Code: resolveRpcErrorCode(err, ans),
+		Code: roomproxyutil.ResolveRpcErrorCode(err, ans),
 	})
-}
-
-/*
-带错误码的 RPC 响应提取接口
-*/
-type errorCodeCarrier interface {
-	GetErrorCode() int32
-}
-
-/*
-功能: resolveRpcErrorCode 统一转换 Room gRPC 调用结果与错误码
-*/
-func resolveRpcErrorCode(rpcErr error, answer errorCodeCarrier) clientpb.ErrorCode {
-	if rpcErr != nil || answer == nil {
-		return clientpb.ErrorCode_ERROR_CODE_SERVICE_UNAVAILABLE
-	}
-	return clientpb.ErrorCode(answer.GetErrorCode())
 }

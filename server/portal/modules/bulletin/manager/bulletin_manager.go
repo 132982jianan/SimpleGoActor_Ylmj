@@ -6,6 +6,7 @@ import (
 	"simplegoactor/server/common/clock"
 	"simplegoactor/server/common/db"
 	"simplegoactor/server/common/mongo"
+	commonutil "simplegoactor/server/common/util"
 	"simplegoactor/server/portal/modules/bulletin/model"
 )
 
@@ -51,7 +52,7 @@ func (bulletinManager *BulletinManager) HandleGetActiveBulletins(bulletinType in
 		if nowMs < doc.BeginTime || nowMs >= doc.EndTime {
 			continue
 		}
-		if sectorID > 0 && len(doc.SectorIDs) > 0 && !containsSectorID(doc.SectorIDs, sectorID) {
+		if sectorID > 0 && len(doc.SectorIDs) > 0 && !commonutil.ContainsInt32(doc.SectorIDs, sectorID) {
 			continue
 		}
 		positions := doc.Position
@@ -78,16 +79,4 @@ func (bulletinManager *BulletinManager) HandleGetActiveBulletins(bulletinType in
 	})
 	response.Items = items
 	return response
-}
-
-/*
-功能: containsSectorID 判断区服 ID 是否命中公告目标区服集合
-*/
-func containsSectorID(sectorIDs []int32, targetSectorID int32) bool {
-	for _, sectorID := range sectorIDs {
-		if sectorID == targetSectorID {
-			return true
-		}
-	}
-	return false
 }

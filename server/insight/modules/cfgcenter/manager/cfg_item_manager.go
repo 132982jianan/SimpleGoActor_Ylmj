@@ -3,7 +3,6 @@ package manager
 import (
 	"context"
 	"fmt"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -16,8 +15,10 @@ import (
 	"simplegoactor/server/common/etcd"
 	"simplegoactor/server/common/id"
 	"simplegoactor/server/common/mongo"
+	commonutil "simplegoactor/server/common/util"
 	"simplegoactor/server/insight/modules/auth"
 	"simplegoactor/server/insight/modules/cfgcenter/model"
+	cfgcenterutil "simplegoactor/server/insight/modules/cfgcenter/util"
 	"simplegoactor/server/insight/modules/gateway/httputil"
 )
 
@@ -34,11 +35,6 @@ const (
 	CfgOpPromoteDefault = "PROMOTE_DEFAULT" //基于默认模板一键启用生效配置
 )
 
-var (
-	cfgGroupPattern  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`)
-	cfgDataIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$`)
-)
-
 /*
 配置项核心管理器：实现以 etcd 为唯一事实源的读时融合查询、Schema 强校验、CAS 乐观锁发布、默认模板一键启用与删除
 */
@@ -47,42 +43,6 @@ type CfgItemManager struct {
 	idService           *id.IDService        `inject:""` //分配全局唯一配置历史快照自增 ID
 	authService         *auth.AuthService    `inject:""` //记录每次发布、启用模板与删除操作的审计日志
 	cfgNamespaceManager *CfgNamespaceManager `inject:""` //校验目标命名空间存在性
-}
-
-/*
-功能: cfgItemDocID 生成 db_cfg_item 集合的组合唯一主键 "{namespace}::{group}::{dataId}"
-*/
-func cfgItemDocID(namespace string, group string, dataID string) string {
-	return namespace + "::" + group + "::" + dataID
-}
-
-/*
-功能: ValidateTriplet 严格校验命名空间、分组与 DataID（要求 .yml/.yaml 后缀）合法性
-*/
-func ValidateTriplet(namespace string, group string, dataID string) (string, string, string, error) {
-	ns := strings.TrimSpace(namespace)
-	if ns == "" {
-		ns = config.DefaultConfigNamespace
-	}
-	if !namespaceIDPattern.MatchString(ns) {
-		return "", "", "", httputil.BadRequest("namespace 格式非法（仅允许小写字母、数字与短横线）")
-	}
-	grp := strings.TrimSpace(group)
-	if grp == "" {
-		grp = config.DefaultConfigGroup
-	}
-	if !cfgGroupPattern.MatchString(grp) {
-		return "", "", "", httputil.BadRequest("group 格式非法（仅允许字母、数字、下划线与短横线，长度 1~64）")
-	}
-	idVal := strings.TrimSpace(dataID)
-	if !cfgDataIDPattern.MatchString(idVal) {
-		return "", "", "", httputil.BadRequest("dataId 格式非法（仅允许字母、数字、点、下划线与短横线）")
-	}
-	lowerID := strings.ToLower(idVal)
-	if !strings.HasSuffix(lowerID, ".yml") && !strings.HasSuffix(lowerID, ".yaml") {
-		return "", "", "", httputil.BadRequest("dataId 必须统一以 .yml 或 .yaml 结尾")
-	}
-	return ns, grp, idVal, nil
 }
 
 /*
@@ -207,7 +167,7 @@ func (cfgItemManager *CfgItemManager) HandleListItems(
 			!strings.Contains(strings.ToLower(description), keywordFilter) {
 			continue
 		}
-		if tagFilter != "" && !containsTagIgnoreCase(tags, tagFilter) {
+		if tagFilter != "" && !commonutil.ContainsStringIgnoreCase(tags, tagFilter) {
 			continue
 		}
 
@@ -254,7 +214,7 @@ func (cfgItemManager *CfgItemManager) HandleListItems(
 功能: HandleGetItem 读取单条配置的实时 etcd 正文并与 MongoDB 元数据、Schema 注册表融合返回
 */
 func (cfgItemManager *CfgItemManager) HandleGetItem(rawNamespace string, rawGroup string, rawDataID string) (*model.CfgItemDetail, error) {
-	namespace, group, dataID, err := ValidateTriplet(rawNamespace, rawGroup, rawDataID)
+	namespace, group, dataID, err := cfgcenterutil.ValidateTriplet(rawNamespace, rawGroup, rawDataID)
 	if err != nil {
 		return nil, err
 	}
@@ -305,7 +265,7 @@ func (cfgItemManager *CfgItemManager) HandleGetItem(rawNamespace string, rawGrou
 	}
 
 	if mongo.Db.DbCfgItem != nil {
-		metaDoc, metaErr := mongo.Db.DbCfgItem.FindOne(cfgItemDocID(namespace, group, dataID))
+		metaDoc, metaErr := mongo.Db.DbCfgItem.FindOne(cfgcenterutil.BuildCfgItemDocID(namespace, group, dataID))
 		if metaErr == nil && metaDoc != nil {
 			detail.Version = metaDoc.Version
 			if metaDoc.Format != "" {
@@ -371,7 +331,7 @@ func (cfgItemManager *CfgItemManager) PublishInternal(
 	remoteIP string,
 ) (*model.CfgItemDetail, error) {
 	// 1. 校验三元组、命名空间存在性并禁止直接向 *_default.yml 模板写入
-	namespace, group, dataID, err := ValidateTriplet(request.Namespace, request.Group, request.DataID)
+	namespace, group, dataID, err := cfgcenterutil.ValidateTriplet(request.Namespace, request.Group, request.DataID)
 	if err != nil {
 		return nil, err
 	}
@@ -421,7 +381,7 @@ func (cfgItemManager *CfgItemManager) PublishInternal(
 
 	var existingMeta *db.DbCfgItem
 	if mongo.Db.DbCfgItem != nil {
-		existingMeta, _ = mongo.Db.DbCfgItem.FindOne(cfgItemDocID(namespace, group, dataID))
+		existingMeta, _ = mongo.Db.DbCfgItem.FindOne(cfgcenterutil.BuildCfgItemDocID(namespace, group, dataID))
 	}
 	currentVersion := int64(0)
 	if existingMeta != nil {
@@ -482,7 +442,7 @@ func (cfgItemManager *CfgItemManager) PublishInternal(
 	if description == "" && existingMeta != nil {
 		description = existingMeta.Description
 	}
-	tags := normalizeTags(request.Tags)
+	tags := commonutil.NormalizeUniqueStrings(request.Tags)
 	if request.Tags == nil && existingMeta != nil {
 		tags = existingMeta.Tags
 	}
@@ -493,7 +453,7 @@ func (cfgItemManager *CfgItemManager) PublishInternal(
 
 	if mongo.Db.DbCfgItem != nil {
 		metaDoc := &db.DbCfgItem{
-			ID:              cfgItemDocID(namespace, group, dataID),
+			ID:              cfgcenterutil.BuildCfgItemDocID(namespace, group, dataID),
 			Namespace:       namespace,
 			Group:           group,
 			DataID:          dataID,
@@ -561,7 +521,7 @@ func (cfgItemManager *CfgItemManager) HandlePromoteDefault(
 	remoteIP string,
 ) (*model.CfgItemDetail, error) {
 	// 1. 校验模板三元组并从 etcd 读取模板原文
-	namespace, group, templateDataID, err := ValidateTriplet(request.Namespace, request.Group, request.TemplateDataID)
+	namespace, group, templateDataID, err := cfgcenterutil.ValidateTriplet(request.Namespace, request.Group, request.TemplateDataID)
 	if err != nil {
 		return nil, err
 	}
@@ -625,7 +585,7 @@ func (cfgItemManager *CfgItemManager) HandleDeleteItem(
 	remoteIP string,
 ) error {
 	// 1. 校验三元组并读取删前 etcd 实时正文
-	namespace, group, dataID, err := ValidateTriplet(request.Namespace, request.Group, request.DataID)
+	namespace, group, dataID, err := cfgcenterutil.ValidateTriplet(request.Namespace, request.Group, request.DataID)
 	if err != nil {
 		return err
 	}
@@ -650,7 +610,7 @@ func (cfgItemManager *CfgItemManager) HandleDeleteItem(
 
 	var currentVersion int64
 	if mongo.Db.DbCfgItem != nil {
-		if existingMeta, metaErr := mongo.Db.DbCfgItem.FindOne(cfgItemDocID(namespace, group, dataID)); metaErr == nil && existingMeta != nil {
+		if existingMeta, metaErr := mongo.Db.DbCfgItem.FindOne(cfgcenterutil.BuildCfgItemDocID(namespace, group, dataID)); metaErr == nil && existingMeta != nil {
 			currentVersion = existingMeta.Version
 		}
 	}
@@ -690,7 +650,7 @@ func (cfgItemManager *CfgItemManager) HandleDeleteItem(
 		}
 	}
 	if mongo.Db.DbCfgItem != nil {
-		_, _ = mongo.Db.DbCfgItem.DeleteOne(cfgItemDocID(namespace, group, dataID))
+		_, _ = mongo.Db.DbCfgItem.DeleteOne(cfgcenterutil.BuildCfgItemDocID(namespace, group, dataID))
 	}
 
 	target := fmt.Sprintf("%s/%s/%s", namespace, group, dataID)
@@ -705,36 +665,4 @@ func (cfgItemManager *CfgItemManager) HandleDeleteItem(
 		remoteIP,
 	)
 	return nil
-}
-
-/*
-功能: containsTagIgnoreCase 判断标签切片中是否包含目标标签（忽略大小写）
-*/
-func containsTagIgnoreCase(tags []string, targetTag string) bool {
-	for _, item := range tags {
-		if strings.EqualFold(strings.TrimSpace(item), targetTag) {
-			return true
-		}
-	}
-	return false
-}
-
-/*
-功能: normalizeTags 清洗并去重配置标签数组
-*/
-func normalizeTags(rawTags []string) []string {
-	if len(rawTags) == 0 {
-		return make([]string, 0)
-	}
-	seen := make(map[string]bool, len(rawTags))
-	cleaned := make([]string, 0, len(rawTags))
-	for _, rawTag := range rawTags {
-		trimmed := strings.TrimSpace(rawTag)
-		if trimmed == "" || seen[trimmed] {
-			continue
-		}
-		seen[trimmed] = true
-		cleaned = append(cleaned, trimmed)
-	}
-	return cleaned
 }

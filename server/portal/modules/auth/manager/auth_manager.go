@@ -1,13 +1,9 @@
 package manager
 
 import (
-	"encoding/json"
 	"fmt"
-	"net/http"
-	"net/url"
 	"regexp"
 	"strings"
-	"time"
 
 	"simplegoactor/server/common/access"
 	"simplegoactor/server/common/clock"
@@ -21,32 +17,11 @@ import (
 	"simplegoactor/server/common/proto/rpcpb"
 	"simplegoactor/server/common/rpc"
 	"simplegoactor/server/portal/modules/auth/model"
+	authutil "simplegoactor/server/portal/modules/auth/util"
 	"simplegoactor/server/portal/modules/gateway/httputil"
 )
 
 var validLoginNamePattern = regexp.MustCompile(`^[A-Za-z0-9_\-\.@]{1,64}$`)
-
-/*
-微信 OAuth2 令牌交换响应结构
-*/
-type wxAccessTokenResp struct {
-	AccessToken string `json:"access_token"` //微信接口调用凭证
-	OpenID      string `json:"openid"`       //微信用户唯一 OpenID
-	ErrCode     int    `json:"errcode"`      //微信错误码
-	ErrMsg      string `json:"errmsg"`       //微信错误说明
-}
-
-/*
-微信 OAuth2 用户资料响应结构
-*/
-type wxUserInfoResp struct {
-	OpenID     string `json:"openid"`     //微信用户唯一 OpenID
-	Nickname   string `json:"nickname"`   //微信昵称
-	Sex        int32  `json:"sex"`        //性别（1=男 2=女）
-	HeadImgURL string `json:"headimgurl"` //头像 URL
-	ErrCode    int    `json:"errcode"`    //微信错误码
-	ErrMsg     string `json:"errmsg"`     //微信错误说明
-}
 
 /*
 Portal 统一鉴权与 Game WS 路由分配管理器（仅支持 LoginDebug 账号输入登录与 LoginWx 微信登录）
@@ -88,7 +63,7 @@ func (authManager *AuthManager) HandleAuthLogin(request *model.AuthLoginRequest,
 		if strings.TrimSpace(deployCfg.WxAppID) == "" || strings.TrimSpace(deployCfg.WxAppSecret) == "" {
 			return nil, httputil.BadRequest("服务端尚未配置微信开放平台 AppID/AppSecret，请在 Insight 配置中心 deploy.yml 填写或使用账号登录")
 		}
-		wxProfile, err := fetchWxProfileByCode(deployCfg.WxAppID, deployCfg.WxAppSecret, wxCode)
+		wxProfile, err := authutil.FetchWxProfileByCode(deployCfg.WxAppID, deployCfg.WxAppSecret, wxCode)
 		if err != nil {
 			return nil, httputil.BadRequest(fmt.Sprintf("微信授权校验失败：%v", err))
 		}
@@ -208,48 +183,4 @@ func (authManager *AuthManager) pickLeastLoadedGameNode() (etcd.NodeInfo, error)
 		}
 	}
 	return bestNode, nil
-}
-
-/*
-功能: fetchWxProfileByCode 调用微信开放平台 OAuth2 接口通过 code 换取唯一 OpenID 与基础资料
-*/
-func fetchWxProfileByCode(appID string, appSecret string, code string) (*wxUserInfoResp, error) {
-	httpClient := &http.Client{Timeout: 6 * time.Second}
-
-	tokenURL := fmt.Sprintf(
-		"https://api.weixin.qq.com/sns/oauth2/access_token?appid=%s&secret=%s&code=%s&grant_type=authorization_code",
-		url.QueryEscape(appID),
-		url.QueryEscape(appSecret),
-		url.QueryEscape(code),
-	)
-	tokenResp, err := httpClient.Get(tokenURL)
-	if err != nil {
-		return nil, err
-	}
-	defer tokenResp.Body.Close()
-
-	var tokenData wxAccessTokenResp
-	if err := json.NewDecoder(tokenResp.Body).Decode(&tokenData); err != nil {
-		return nil, err
-	}
-	if tokenData.ErrCode != 0 || tokenData.OpenID == "" {
-		return nil, fmt.Errorf("wx access_token errcode=%d errmsg=%s", tokenData.ErrCode, tokenData.ErrMsg)
-	}
-
-	userInfoURL := fmt.Sprintf(
-		"https://api.weixin.qq.com/sns/userinfo?access_token=%s&openid=%s",
-		url.QueryEscape(tokenData.AccessToken),
-		url.QueryEscape(tokenData.OpenID),
-	)
-	userResp, err := httpClient.Get(userInfoURL)
-	if err != nil {
-		return &wxUserInfoResp{OpenID: tokenData.OpenID}, nil
-	}
-	defer userResp.Body.Close()
-
-	var userData wxUserInfoResp
-	if err := json.NewDecoder(userResp.Body).Decode(&userData); err != nil || userData.OpenID == "" {
-		return &wxUserInfoResp{OpenID: tokenData.OpenID}, nil
-	}
-	return &userData, nil
 }

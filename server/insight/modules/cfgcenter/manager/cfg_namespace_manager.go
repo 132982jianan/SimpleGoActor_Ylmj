@@ -3,7 +3,6 @@ package manager
 import (
 	"context"
 	"fmt"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -17,12 +16,11 @@ import (
 	"simplegoactor/server/common/mongo"
 	"simplegoactor/server/insight/modules/auth"
 	"simplegoactor/server/insight/modules/cfgcenter/model"
+	cfgcenterutil "simplegoactor/server/insight/modules/cfgcenter/util"
 	"simplegoactor/server/insight/modules/gateway/httputil"
 )
 
 const cfgEtcdOpTimeout = 5 * time.Second //配置中心单次 etcd 操作超时时长
-
-var namespaceIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
 
 /*
 配置中心命名空间管理器：负责默认 public 命名空间引导、CRUD 及实时统计各命名空间配置数
@@ -70,7 +68,7 @@ func (cfgNamespaceManager *CfgNamespaceManager) EnsureNamespaceExists(namespaceI
 	if trimmedID == "" {
 		return httputil.BadRequest("namespace 不能为空")
 	}
-	if !namespaceIDPattern.MatchString(trimmedID) {
+	if !cfgcenterutil.IsValidNamespaceID(trimmedID) {
 		return httputil.BadRequest("namespace 格式非法（仅允许小写字母、数字与短横线，长度 1~32）")
 	}
 	if trimmedID == config.DefaultConfigNamespace {
@@ -166,7 +164,7 @@ func (cfgNamespaceManager *CfgNamespaceManager) HandleCreateNamespace(
 		return nil, httputil.ServiceUnavailable("配置中心命名空间数据库未就绪")
 	}
 	namespaceID := strings.TrimSpace(request.ID)
-	if !namespaceIDPattern.MatchString(namespaceID) {
+	if !cfgcenterutil.IsValidNamespaceID(namespaceID) {
 		return nil, httputil.BadRequest("命名空间 ID 仅允许小写字母、数字和短横线，且以字母或数字开头（1~32位）")
 	}
 	name := strings.TrimSpace(request.Name)

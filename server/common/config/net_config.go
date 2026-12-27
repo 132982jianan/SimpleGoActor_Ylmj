@@ -48,28 +48,28 @@ func (netConfig NetConfig) Validate() error {
 	if netConfig.PortOffset < 0 || netConfig.PortOffset > 50000 {
 		return fmt.Errorf("net.yml: port_offset 必须在 0~50000 之间，当前值=%d", netConfig.PortOffset)
 	}
-	if err := validateBasePort("portal_base_http_port", netConfig.PortalBaseHTTPPort); err != nil {
+	if err := netConfig.validateBasePort("portal_base_http_port", netConfig.PortalBaseHTTPPort); err != nil {
 		return err
 	}
-	if err := validateBasePort("portal_base_rpc_port", netConfig.PortalBaseRPCPort); err != nil {
+	if err := netConfig.validateBasePort("portal_base_rpc_port", netConfig.PortalBaseRPCPort); err != nil {
 		return err
 	}
-	if err := validateBasePort("game_base_ws_port", netConfig.GameBaseWSPort); err != nil {
+	if err := netConfig.validateBasePort("game_base_ws_port", netConfig.GameBaseWSPort); err != nil {
 		return err
 	}
-	if err := validateBasePort("game_base_rpc_port", netConfig.GameBaseRPCPort); err != nil {
+	if err := netConfig.validateBasePort("game_base_rpc_port", netConfig.GameBaseRPCPort); err != nil {
 		return err
 	}
-	if err := validateBasePort("center_base_rpc_port", netConfig.CenterBaseRPCPort); err != nil {
+	if err := netConfig.validateBasePort("center_base_rpc_port", netConfig.CenterBaseRPCPort); err != nil {
 		return err
 	}
-	if err := validateBasePort("room_base_rpc_port", netConfig.RoomBaseRPCPort); err != nil {
+	if err := netConfig.validateBasePort("room_base_rpc_port", netConfig.RoomBaseRPCPort); err != nil {
 		return err
 	}
-	if err := validateBasePort("insight_base_http_port", netConfig.InsightBaseHTTPPort); err != nil {
+	if err := netConfig.validateBasePort("insight_base_http_port", netConfig.InsightBaseHTTPPort); err != nil {
 		return err
 	}
-	if err := validateBasePort("insight_base_rpc_port", netConfig.InsightBaseRPCPort); err != nil {
+	if err := netConfig.validateBasePort("insight_base_rpc_port", netConfig.InsightBaseRPCPort); err != nil {
 		return err
 	}
 	return nil
@@ -78,7 +78,7 @@ func (netConfig NetConfig) Validate() error {
 /*
 功能: validateBasePort 校验单个监听基础端口处于 1~65535 合法区间
 */
-func validateBasePort(fieldName string, port int32) error {
+func (netConfig NetConfig) validateBasePort(fieldName string, port int32) error {
 	if port <= 0 || port > 65535 {
 		return fmt.Errorf("net.yml: %s 必须在 1~65535 之间，当前值=%d", fieldName, port)
 	}

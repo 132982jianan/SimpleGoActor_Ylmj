@@ -8,20 +8,6 @@ import (
 )
 
 /*
-胡牌番型与最终番数评估结果
-*/
-type HuEvaluationResult struct {
-	Pattern      clientpb.HuPattern //最终识别牌型（含龙七对、将对、将七对）
-	Fan          int32              //未封顶前的总番数
-	CappedFan    int32              //按房间 maxFan 封顶后的有效番数
-	NumOfGen     int32              //计入番数的根数量
-	IsQingYiSe   bool               //是否清一色
-	IsMenQing    bool               //是否门清
-	IsZhongZhang bool               //是否中张
-	IsJinGouHu   bool               //是否金钩胡
-}
-
-/*
 功能: IsSameSuitSlice 检查一组牌是否全部属于同一花色
 */
 func IsSameSuitSlice(suit clientpb.TileSuit, tiles []int32) bool {
@@ -130,8 +116,8 @@ func EvaluateHuPatternAndFan(
 	isDiHu bool,
 	isGangHu bool,
 	isQiangGangHu bool,
-) HuEvaluationResult {
-	res := HuEvaluationResult{
+) model.HuEvaluationResult {
+	res := model.HuEvaluationResult{
 		Pattern: basePattern,
 		Fan:     baseFan,
 	}
@@ -238,9 +224,9 @@ func ComputeFanScore(baseScore int32, maxFan int32, fan int32) int32 {
 /*
 功能: FindMaxFanTing 查大叫时计算已听牌玩家在所有可胡牌中能达到的最大番数与牌型
 */
-func FindMaxFanTing(seat *model.RoundSeatModel, conf mahjong.RoomConf) (int32, HuEvaluationResult) {
+func FindMaxFanTing(seat *model.RoundSeatModel, conf mahjong.RoomConf) (int32, model.HuEvaluationResult) {
 	bestTile := int32(define.MahjongTileNone)
-	var bestEval HuEvaluationResult
+	var bestEval model.HuEvaluationResult
 	bestEval.CappedFan = -1
 
 	for tile, ting := range seat.TingMap {

@@ -11,6 +11,7 @@ import (
 	"simplegoactor/server/common/proto/rpcpb"
 	"simplegoactor/server/common/rpc"
 	"simplegoactor/server/insight/modules/cfgcenter/model"
+	cfgcenterutil "simplegoactor/server/insight/modules/cfgcenter/util"
 	"simplegoactor/server/insight/modules/gateway/httputil"
 )
 
@@ -39,7 +40,7 @@ func (cfgListenerManager *CfgListenerManager) HandleGetListeners(
 	rawDataID string,
 ) (*model.CfgListenerResponse, error) {
 	// 1. 校验三元组并还原模板名对应的正式 DataID
-	namespace, group, dataID, err := ValidateTriplet(rawNamespace, rawGroup, rawDataID)
+	namespace, group, dataID, err := cfgcenterutil.ValidateTriplet(rawNamespace, rawGroup, rawDataID)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +176,7 @@ func (cfgListenerManager *CfgListenerManager) collectNodeSnapshot(
 	}
 
 	snap := resp.GetItems()[0]
-	syncStatus := evaluateSyncStatus(snap, resp.GetDefaultGroup(), resp.GetOverrideGroup(), targetGroup, etcdExists, etcdMD5)
+	syncStatus := cfgListenerManager.evaluateSyncStatus(snap, resp.GetDefaultGroup(), resp.GetOverrideGroup(), targetGroup, etcdExists, etcdMD5)
 
 	*targetSlot = &model.CfgListenerNodeItem{
 		NodeKind:      resp.GetNodeKind(),
@@ -198,7 +199,7 @@ func (cfgListenerManager *CfgListenerManager) collectNodeSnapshot(
 /*
 功能: evaluateSyncStatus 根据节点快照来源、错误、生效分组与 MD5 判定最终同步状态徽标
 */
-func evaluateSyncStatus(
+func (cfgListenerManager *CfgListenerManager) evaluateSyncStatus(
 	snap *rpcpb.NodeConfigSnapshotItem,
 	nodeDefaultGroup string,
 	nodeOverrideGroup string,

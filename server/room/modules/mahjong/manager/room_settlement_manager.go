@@ -190,7 +190,7 @@ func (roomSettlementManager *RoomSettlementManager) DoRoundOver(
 		}
 		if room.NumOfGames > 0 {
 			historySummaryRaw, _ = proto.Marshal(roomSettlementManager.roomProtoManager.BuildHistorySummaryProto(room))
-			archiveRoomGameRecords(room.RoomUUID)
+			roomSettlementManager.archiveRoomGameRecords(room.RoomUUID)
 		}
 	}
 
@@ -216,9 +216,9 @@ func (roomSettlementManager *RoomSettlementManager) DoRoundOver(
 功能: calculateResultXzdd 血战到底单小局精准结算（番型、根、杠分、呼叫转移、流局查大叫与未听退税）
 */
 func (roomSettlementManager *RoomSettlementManager) calculateResultXzdd(room *model.RoomModel, game *model.RoundGameModel) {
-	needCha := needChaDaJiao(game)
+	needCha := util.NeedChaDaJiao(game)
 	if needCha {
-		applyChaDaJiaoXzdd(game, room.Conf)
+		util.ApplyChaDaJiaoXzdd(game, room.Conf)
 	}
 
 	baseScore := room.Conf.BaseScore
@@ -233,7 +233,7 @@ func (roomSettlementManager *RoomSettlementManager) calculateResultXzdd(room *mo
 		gs := game.Seats[i]
 		rs := room.Seats[i]
 
-		if isSeatTingedOrHued(gs) {
+		if util.IsSeatTingedOrHued(gs) {
 			// 计算自身胡牌总番数与标志位
 			eval := util.EvaluateHuPatternAndFan(
 				gs, room.Conf, gs.Pattern, gs.Fan,
@@ -254,7 +254,7 @@ func (roomSettlementManager *RoomSettlementManager) calculateResultXzdd(room *mo
 				case clientpb.RoundActionType_ROUND_ACTION_FANG_GANG:
 					if len(ac.Targets) > 0 {
 						ts := game.Seats[ac.Targets[0]]
-						if needCha && !ts.Hued && !isSeatTingedOrHued(ts) {
+						if needCha && !ts.Hued && !util.IsSeatTingedOrHued(ts) {
 							ac.StateNop = true
 						}
 					}
@@ -269,7 +269,7 @@ func (roomSettlementManager *RoomSettlementManager) calculateResultXzdd(room *mo
 						}
 					}
 				case clientpb.RoundActionType_ROUND_ACTION_ZHUAN_YU:
-					if ac.RefAction != nil && ac.OwnerSeat >= 0 && ac.OwnerSeat < 4 && isSeatTingedOrHued(game.Seats[ac.OwnerSeat]) {
+					if ac.RefAction != nil && ac.OwnerSeat >= 0 && ac.OwnerSeat < 4 && util.IsSeatTingedOrHued(game.Seats[ac.OwnerSeat]) {
 						ref := ac.RefAction
 						unitScore := ref.Score * baseScore
 						total := int32(len(ref.Targets)) * unitScore
@@ -353,9 +353,9 @@ func (roomSettlementManager *RoomSettlementManager) calculateResultXzdd(room *mo
 功能: calculateResultXlch 血流成河单小局精准结算（逐次胡牌记录独立算番累计 + 杠分 + 呼叫转移 + 查大叫）
 */
 func (roomSettlementManager *RoomSettlementManager) calculateResultXlch(room *model.RoomModel, game *model.RoundGameModel) {
-	needCha := needChaDaJiao(game)
+	needCha := util.NeedChaDaJiao(game)
 	if needCha {
-		applyChaDaJiaoXlch(game, room.Conf)
+		util.ApplyChaDaJiaoXlch(game, room.Conf)
 	}
 
 	baseScore := room.Conf.BaseScore
@@ -363,14 +363,14 @@ func (roomSettlementManager *RoomSettlementManager) calculateResultXlch(room *mo
 		gs := game.Seats[i]
 		rs := room.Seats[i]
 
-		if isSeatTingedOrHued(gs) {
+		if util.IsSeatTingedOrHued(gs) {
 			additionalScore := int32(0)
 			for _, ac := range gs.Actions {
 				switch ac.ActionType {
 				case clientpb.RoundActionType_ROUND_ACTION_FANG_GANG:
 					if len(ac.Targets) > 0 {
 						ts := game.Seats[ac.Targets[0]]
-						if needCha && !ts.Hued && !isSeatTingedOrHued(ts) {
+						if needCha && !ts.Hued && !util.IsSeatTingedOrHued(ts) {
 							ac.StateNop = true
 						}
 					}
@@ -385,7 +385,7 @@ func (roomSettlementManager *RoomSettlementManager) calculateResultXlch(room *mo
 						}
 					}
 				case clientpb.RoundActionType_ROUND_ACTION_ZHUAN_YU:
-					if ac.RefAction != nil && ac.OwnerSeat >= 0 && ac.OwnerSeat < 4 && isSeatTingedOrHued(game.Seats[ac.OwnerSeat]) {
+					if ac.RefAction != nil && ac.OwnerSeat >= 0 && ac.OwnerSeat < 4 && util.IsSeatTingedOrHued(game.Seats[ac.OwnerSeat]) {
 						ref := ac.RefAction
 						unitScore := ref.Score * baseScore
 						total := int32(len(ref.Targets)) * unitScore
@@ -441,7 +441,7 @@ func (roomSettlementManager *RoomSettlementManager) calculateResultXlch(room *mo
 
 				if info.ActionType == int32(clientpb.RoundActionType_ROUND_ACTION_CHA_DA_JIAO) {
 					for targetIdx := int32(0); targetIdx < 4; targetIdx++ {
-						if !isSeatTingedOrHued(game.Seats[targetIdx]) {
+						if !util.IsSeatTingedOrHued(game.Seats[targetIdx]) {
 							game.Seats[targetIdx].RoundScore -= unitScore
 							gs.RoundScore += unitScore
 							if targetIdx != i {
@@ -485,91 +485,9 @@ func (roomSettlementManager *RoomSettlementManager) calculateResultXlch(room *mo
 }
 
 /*
-功能: isSeatTingedOrHued 判断座位是否已胡牌或已下叫听牌
-*/
-func isSeatTingedOrHued(seat *model.RoundSeatModel) bool {
-	if seat == nil {
-		return false
-	}
-	return seat.Hued || len(seat.TingMap) > 0
-}
-
-/*
-功能: needChaDaJiao 判断流局时是否需要触发查大叫（存在未胡未叫玩家且同时存在已叫玩家）
-*/
-func needChaDaJiao(game *model.RoundGameModel) bool {
-	unHuedCount := 0
-	unTingedCount := 0
-	for i := 0; i < 4; i++ {
-		if !game.Seats[i].Hued {
-			unHuedCount++
-		}
-		if !isSeatTingedOrHued(game.Seats[i]) {
-			unTingedCount++
-		}
-	}
-	return unHuedCount >= 2 && unTingedCount > 0 && unTingedCount < 4
-}
-
-/*
-功能: applyChaDaJiaoXzdd 血战到底流局查大叫：为已听未胡玩家挂入查大叫收分动作（向所有未听牌玩家收最大可胡番）
-*/
-func applyChaDaJiaoXzdd(game *model.RoundGameModel, conf mahjong.RoomConf) {
-	unTinged := make([]int32, 0, 3)
-	for i := int32(0); i < 4; i++ {
-		if !isSeatTingedOrHued(game.Seats[i]) {
-			unTinged = append(unTinged, i)
-		}
-	}
-	if len(unTinged) == 0 {
-		return
-	}
-	for i := int32(0); i < 4; i++ {
-		gs := game.Seats[i]
-		if gs.Hued || len(gs.TingMap) == 0 {
-			continue
-		}
-		bestTile, bestEval := util.FindMaxFanTing(gs, conf)
-		if bestTile >= 0 {
-			gs.Pattern = bestEval.Pattern
-			gs.Fan = bestEval.Fan
-			gs.Actions = append(gs.Actions, &model.RoundActionModel{
-				ActionType: clientpb.RoundActionType_ROUND_ACTION_CHA_DA_JIAO,
-				Targets:    append([]int32(nil), unTinged...),
-			})
-		}
-	}
-}
-
-/*
-功能: applyChaDaJiaoXlch 血流成河牌墙摸空查大叫：为已听未胡玩家追加查大叫胡牌记录
-*/
-func applyChaDaJiaoXlch(game *model.RoundGameModel, conf mahjong.RoomConf) {
-	for i := int32(0); i < 4; i++ {
-		gs := game.Seats[i]
-		if gs.Hued || len(gs.TingMap) == 0 {
-			continue
-		}
-		bestTile, bestEval := util.FindMaxFanTing(gs, conf)
-		if bestTile >= 0 {
-			gs.HuInfoList = append(gs.HuInfoList, mahjong.HuDetailRecord{
-				Tile:       bestTile,
-				IsHuPai:    true,
-				IsZimo:     false,
-				TargetSeat: define.MahjongSeatNone,
-				Pattern:    int32(bestEval.Pattern),
-				ActionType: int32(clientpb.RoundActionType_ROUND_ACTION_CHA_DA_JIAO),
-				Fan:        bestEval.CappedFan,
-				NumOfGen:   bestEval.NumOfGen,
-			})
-		}
-	}
-}
-
-/*
 功能: archiveRoomGameRecords 大局结束时将该房间全部小局战绩标记为已归档
 */
-func archiveRoomGameRecords(roomUUID string) {
+func (roomSettlementManager *RoomSettlementManager) archiveRoomGameRecords(roomUUID string) {
 	if mongo.Db.DbGameRecord == nil {
 		return
 	}

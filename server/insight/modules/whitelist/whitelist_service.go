@@ -1,7 +1,6 @@
 package whitelist
 
 import (
-	"strconv"
 	"strings"
 
 	"simplegoactor/server/insight/modules/gateway/httputil"
@@ -51,7 +50,7 @@ func (whitelistService *WhitelistService) HandleCreateWhitelist(adminContext *ht
 功能: HandleUpdateWhitelist 更新白名单备注、启用开关与过期时间
 */
 func (whitelistService *WhitelistService) HandleUpdateWhitelist(adminContext *httputil.AdminContext, requestBody *model.SaveWhitelistRequest) (*model.WhitelistItem, error) {
-	whitelistID, err := parseWhitelistPathID(adminContext)
+	whitelistID, err := httputil.PathPositiveInt64(adminContext.Request, "id", "非法的白名单 ID")
 	if err != nil {
 		return nil, err
 	}
@@ -62,7 +61,7 @@ func (whitelistService *WhitelistService) HandleUpdateWhitelist(adminContext *ht
 功能: HandleDeleteWhitelist 删除指定白名单记录
 */
 func (whitelistService *WhitelistService) HandleDeleteWhitelist(adminContext *httputil.AdminContext) (any, error) {
-	whitelistID, err := parseWhitelistPathID(adminContext)
+	whitelistID, err := httputil.PathPositiveInt64(adminContext.Request, "id", "非法的白名单 ID")
 	if err != nil {
 		return nil, err
 	}
@@ -70,15 +69,4 @@ func (whitelistService *WhitelistService) HandleDeleteWhitelist(adminContext *ht
 		return nil, err
 	}
 	return nil, nil
-}
-
-/*
-功能: parseWhitelistPathID 解析 URL 路径中的白名单记录 ID
-*/
-func parseWhitelistPathID(adminContext *httputil.AdminContext) (int64, error) {
-	whitelistID, err := strconv.ParseInt(adminContext.Request.PathValue("id"), 10, 64)
-	if err != nil || whitelistID <= 0 {
-		return 0, httputil.BadRequest("非法的白名单 ID")
-	}
-	return whitelistID, nil
 }

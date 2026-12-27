@@ -10,6 +10,7 @@ import (
 
 	"simplegoactor/server/common/config"
 	"simplegoactor/server/common/etcd"
+	commonutil "simplegoactor/server/common/util"
 	"simplegoactor/server/insight/modules/auth"
 	"simplegoactor/server/insight/modules/etcdadmin/model"
 	"simplegoactor/server/insight/modules/gateway/httputil"
@@ -73,7 +74,7 @@ func (etcdAdminManager *EtcdAdminManager) HandleGetStatus(rawEndpoint string) (*
 		Version:         statusResp.Version,
 		MemberName:      memberName,
 		DbSizeBytes:     statusResp.DbSize,
-		DbSizeHuman:     formatBytesHuman(statusResp.DbSize),
+		DbSizeHuman:     commonutil.FormatBytesHuman(statusResp.DbSize),
 		KeyCount:        keyCount,
 	}, nil
 }
@@ -365,25 +366,4 @@ func (etcdAdminManager *EtcdAdminManager) dangerConfirmMessage(key string, isPre
 		return fmt.Sprintf("删除 %s（递归=true）属于高危操作，请二次确认", key)
 	}
 	return fmt.Sprintf("Key %s 属于集群核心运行路径，请二次确认后再提交修改", key)
-}
-
-/*
-功能: formatBytesHuman 将字节数格式化为易读的 Byte/KB/MB/GB 字符串
-*/
-func formatBytesHuman(sizeBytes int64) string {
-	const (
-		kb int64 = 1024
-		mb       = 1024 * kb
-		gb       = 1024 * mb
-	)
-	switch {
-	case sizeBytes >= gb:
-		return fmt.Sprintf("%.2f GB", float64(sizeBytes)/float64(gb))
-	case sizeBytes >= mb:
-		return fmt.Sprintf("%.2f MB", float64(sizeBytes)/float64(mb))
-	case sizeBytes >= kb:
-		return fmt.Sprintf("%.1f KB", float64(sizeBytes)/float64(kb))
-	default:
-		return fmt.Sprintf("%d B", sizeBytes)
-	}
 }

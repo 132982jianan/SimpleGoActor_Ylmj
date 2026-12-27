@@ -67,3 +67,12 @@ func (nodeInfo NodeInfo) RoutingID() int32 {
 func (nodeInfo NodeInfo) PublicWSURL() string {
 	return fmt.Sprintf("ws://%s:%d/ws", nodeInfo.PublicIP, nodeInfo.PublicWSPort)
 }
+
+/*
+功能: IsSameEndpoint 比较两个集群节点信息的 RPC 地址与启动时间是否一致
+*/
+func (nodeInfo NodeInfo) IsSameEndpoint(other NodeInfo) bool {
+	return nodeInfo.PrivateIP == other.PrivateIP &&
+		nodeInfo.PrivateRPCPort == other.PrivateRPCPort &&
+		nodeInfo.StartInstant == other.StartInstant
+}

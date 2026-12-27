@@ -5,6 +5,7 @@ import (
 
 	"simplegoactor/server/common/db"
 	"simplegoactor/server/insight/modules/bulletin/model"
+	bulletinutil "simplegoactor/server/insight/modules/bulletin/util"
 )
 
 func TestValidateBulletinFieldsAndStatus(t *testing.T) {
@@ -20,14 +21,14 @@ func TestValidateBulletinFieldsAndStatus(t *testing.T) {
 		BeginTime: nowMs,
 		EndTime:   nowMs + 3600_000,
 	}
-	if err := ValidateBulletinFields(validLogin, nowMs, true); err != nil {
+	if err := bulletinutil.ValidateBulletinFields(validLogin, nowMs, true); err != nil {
 		t.Fatalf("expected valid login bulletin, got error: %v", err)
 	}
 
 	// 2. 登录公告缺少标题失败
 	invalidLogin := *validLogin
 	invalidLogin.Title = "   "
-	if err := ValidateBulletinFields(&invalidLogin, nowMs, true); err == nil {
+	if err := bulletinutil.ValidateBulletinFields(&invalidLogin, nowMs, true); err == nil {
 		t.Fatalf("expected error for empty login bulletin title")
 	}
 
@@ -40,23 +41,23 @@ func TestValidateBulletinFieldsAndStatus(t *testing.T) {
 		Duration:  0,
 		Position:  []int32{1},
 	}
-	if err := ValidateBulletinFields(invalidScroll, nowMs, true); err == nil {
+	if err := bulletinutil.ValidateBulletinFields(invalidScroll, nowMs, true); err == nil {
 		t.Fatalf("expected error for non-positive scroll duration")
 	}
 
 	// 4. 校验待生效 / 生效中 / 已下线实时状态计算
 	doc := &db.DbGmBulletin{BeginTime: nowMs + 1000, EndTime: nowMs + 5000}
-	if status := ComputeBulletinStatus(doc, nowMs); status != BulletinStatusPending {
+	if status := bulletinutil.ComputeBulletinStatus(doc, nowMs); status != BulletinStatusPending {
 		t.Fatalf("want pending, got %s", status)
 	}
-	if status := ComputeBulletinStatus(doc, nowMs+2000); status != BulletinStatusActive {
+	if status := bulletinutil.ComputeBulletinStatus(doc, nowMs+2000); status != BulletinStatusActive {
 		t.Fatalf("want active, got %s", status)
 	}
-	if status := ComputeBulletinStatus(doc, nowMs+5000); status != BulletinStatusOffline {
+	if status := bulletinutil.ComputeBulletinStatus(doc, nowMs+5000); status != BulletinStatusOffline {
 		t.Fatalf("want offline at endTime, got %s", status)
 	}
 	doc.Offline = true
-	if status := ComputeBulletinStatus(doc, nowMs+2000); status != BulletinStatusOffline {
+	if status := bulletinutil.ComputeBulletinStatus(doc, nowMs+2000); status != BulletinStatusOffline {
 		t.Fatalf("want offline when manually offlined, got %s", status)
 	}
 }

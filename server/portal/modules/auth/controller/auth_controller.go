@@ -3,9 +3,7 @@ package controller
 import (
 	"encoding/json"
 	"errors"
-	"net"
 	"net/http"
-	"strings"
 
 	"simplegoactor/server/portal/modules/auth"
 	"simplegoactor/server/portal/modules/auth/model"
@@ -40,7 +38,7 @@ func (authController *AuthController) handlePostLogin(responseWriter http.Respon
 		httputil.WriteError(responseWriter, http.StatusBadRequest, "请求 JSON 参数解析失败")
 		return
 	}
-	responseBody, err := authController.authService.HandleAuthLogin(&loginRequest, extractClientIP(httpRequest))
+	responseBody, err := authController.authService.HandleAuthLogin(&loginRequest, httputil.ExtractRemoteIP(httpRequest))
 	if err != nil {
 		var httpError *httputil.HttpError
 		if errors.As(err, &httpError) && httpError.StatusCode > 0 {
@@ -51,21 +49,4 @@ func (authController *AuthController) handlePostLogin(responseWriter http.Respon
 		return
 	}
 	httputil.WriteJSON(responseWriter, http.StatusOK, responseBody)
-}
-
-/*
-功能: extractClientIP 提取请求客户端真实来源 IP 地址
-*/
-func extractClientIP(httpRequest *http.Request) string {
-	if forwarded := strings.TrimSpace(httpRequest.Header.Get("X-Forwarded-For")); forwarded != "" {
-		parts := strings.Split(forwarded, ",")
-		if len(parts) > 0 && strings.TrimSpace(parts[0]) != "" {
-			return strings.TrimSpace(parts[0])
-		}
-	}
-	host, _, err := net.SplitHostPort(strings.TrimSpace(httpRequest.RemoteAddr))
-	if err == nil && host != "" {
-		return host
-	}
-	return strings.TrimSpace(httpRequest.RemoteAddr)
 }

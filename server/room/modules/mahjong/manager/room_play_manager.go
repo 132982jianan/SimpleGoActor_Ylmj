@@ -9,6 +9,7 @@ import (
 	"simplegoactor/server/common/define"
 	"simplegoactor/server/common/proto/clientpb"
 	"simplegoactor/server/common/proto/rpcpb"
+	commonutil "simplegoactor/server/common/util"
 	roomactor "simplegoactor/server/room/modules/mahjong/actor"
 	"simplegoactor/server/room/modules/mahjong/model"
 	"simplegoactor/server/room/modules/mahjong/util"
@@ -35,7 +36,7 @@ func (roomPlayManager *RoomPlayManager) HandleReady(
 	if room == nil || room.Destroyed {
 		return &rpcpb.RoomReadyAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_ROOM_NOT_FOUND)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomReadyAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -111,10 +112,10 @@ func (roomPlayManager *RoomPlayManager) beginNewRound(room *model.RoomModel) {
 	// 2. 每人发 13 张，庄家再多摸第 14 张（共发 53 张）
 	seatCursor := game.ButtonSeat
 	for i := 0; i < define.MahjongInitDealNum*4; i++ {
-		drawTileFromWall(game, seatCursor)
+		util.DrawTileFromWall(game, seatCursor)
 		seatCursor = (seatCursor + 1) % 4
 	}
-	drawTileFromWall(game, game.ButtonSeat)
+	util.DrawTileFromWall(game, game.ButtonSeat)
 
 	room.Game = game
 	roomPlayManager.roomLifecycleManager.PersistRoomMirror(room)
@@ -156,7 +157,7 @@ func (roomPlayManager *RoomPlayManager) HandleHuanSanZhang(
 	if room == nil || room.Game == nil || room.Game.Phase != clientpb.RoomPhase_ROOM_PHASE_HUAN_PAI {
 		return &rpcpb.RoomHuanSanZhangAnswer{ErrorCode: int32(clientpb.ErrorCode_ROOM_STATE_INVALID)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomHuanSanZhangAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -275,7 +276,7 @@ func (roomPlayManager *RoomPlayManager) HandleDingQue(
 	if room == nil || room.Game == nil || room.Game.Phase != clientpb.RoomPhase_ROOM_PHASE_DING_QUE {
 		return &rpcpb.RoomDingQueAnswer{ErrorCode: int32(clientpb.ErrorCode_ROOM_STATE_INVALID)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomDingQueAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -360,7 +361,7 @@ func (roomPlayManager *RoomPlayManager) HandleChuPai(
 	if room == nil || room.Game == nil || room.Game.Phase != clientpb.RoomPhase_ROOM_PHASE_PLAYING {
 		return &rpcpb.RoomChuPaiAnswer{ErrorCode: int32(clientpb.ErrorCode_ROOM_STATE_INVALID)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomChuPaiAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -397,14 +398,14 @@ func (roomPlayManager *RoomPlayManager) ExecuteChuPai(
 	}
 
 	// 1. 从手牌移除并更新轮次上下文
-	clearAllSeatOptions(game)
+	util.ClearAllSeatOptions(game)
 	util.RemoveTileFromSeat(gs, tile)
 	gs.CanChuPai = false
 	gs.HasActedFirst = true
 	game.LastChuPai = tile
 	game.LastChuSeat = seatIdx
 	game.Yipaoduoxiang = 0
-	recordReplayAction(game, seatIdx, clientpb.ReplayActionType_REPLAY_ACTION_CHU_PAI, tile)
+	util.RecordReplayAction(game, seatIdx, clientpb.ReplayActionType_REPLAY_ACTION_CHU_PAI, tile)
 
 	// 出牌后重新计算自己最新的听牌映射表
 	util.CheckCanTingPai(gs)
@@ -428,10 +429,10 @@ func (roomPlayManager *RoomPlayManager) ExecuteChuPai(
 			continue
 		}
 		if !other.Hued {
-			checkCanPeng(other, tile)
-			checkCanDianGang(game, other, tile)
+			util.CheckCanPeng(other, tile)
+			util.CheckCanDianGang(game, other, tile)
 		}
-		if checkCanHuOnDiscard(room, game, other, tile) {
+		if util.CheckCanHuOnDiscard(other, tile) {
 			hasAnyOp = true
 		}
 		if other.CanPeng || other.CanGang || other.CanHu {
@@ -458,7 +459,7 @@ func (roomPlayManager *RoomPlayManager) HandlePeng(
 	if room == nil || room.Game == nil || room.Game.Phase != clientpb.RoomPhase_ROOM_PHASE_PLAYING {
 		return &rpcpb.RoomPengAnswer{ErrorCode: int32(clientpb.ErrorCode_ROOM_STATE_INVALID)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomPengAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -496,11 +497,11 @@ func (roomPlayManager *RoomPlayManager) ExecutePeng(room *model.RoomModel, seatI
 	gs.HasGangThisTurn = false
 	gs.GuoHuFan = -1
 
-	clearAllSeatOptions(game)
+	util.ClearAllSeatOptions(game)
 	game.LastChuPai = define.MahjongTileNone
 	game.TurnSeat = seatIdx
 	gs.CanChuPai = true
-	recordReplayAction(game, seatIdx, clientpb.ReplayActionType_REPLAY_ACTION_PENG, tile)
+	util.RecordReplayAction(game, seatIdx, clientpb.ReplayActionType_REPLAY_ACTION_PENG, tile)
 
 	roomPlayManager.roomPushManager.BroadcastToRoom(room, clientpb.MsgId_ROOM_PENG_NOTIFY_PUSH, &clientpb.RoomPengNotifyPush{
 		PlayerId:  room.Seats[seatIdx].PlayerID,
@@ -523,7 +524,7 @@ func (roomPlayManager *RoomPlayManager) HandleGang(
 	if room == nil || room.Game == nil || room.Game.Phase != clientpb.RoomPhase_ROOM_PHASE_PLAYING {
 		return &rpcpb.RoomGangAnswer{ErrorCode: int32(clientpb.ErrorCode_ROOM_STATE_INVALID)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomGangAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -572,7 +573,7 @@ func (roomPlayManager *RoomPlayManager) ExecuteGang(roomActor *roomactor.RoomAct
 		gangType = clientpb.GangType_GANG_TYPE_AN_GANG
 	} else if gs.CountMap[tile] == 3 && game.LastChuPai == tile && game.TurnSeat != seatIdx {
 		gangType = clientpb.GangType_GANG_TYPE_DIAN_GANG
-	} else if gs.CountMap[tile] == 1 && containsTile(gs.Pengs, tile) {
+	} else if gs.CountMap[tile] == 1 && commonutil.ContainsInt32(gs.Pengs, tile) {
 		gangType = clientpb.GangType_GANG_TYPE_WAN_GANG
 	} else {
 		return clientpb.ErrorCode_ROOM_INVALID_TILE
@@ -585,7 +586,7 @@ func (roomPlayManager *RoomPlayManager) ExecuteGang(roomActor *roomactor.RoomAct
 
 	// 弯杠时检测是否有他家可以抢杠胡
 	if gangType == clientpb.GangType_GANG_TYPE_WAN_GANG {
-		clearAllSeatOptions(game)
+		util.ClearAllSeatOptions(game)
 		if roomPlayManager.checkCanQiangGang(room, game, seatIdx, tile) {
 			return clientpb.ErrorCode_ERROR_CODE_OK
 		}
@@ -609,7 +610,7 @@ func (roomPlayManager *RoomPlayManager) commitGangAndDraw(
 	gs := game.Seats[seatIdx]
 	isXlch := room.Conf.GameType == int32(clientpb.GameType_GAME_TYPE_XLCH)
 
-	clearAllSeatOptions(game)
+	util.ClearAllSeatOptions(game)
 	game.QiangGangCtx = nil
 	gs.HasActedFirst = true
 	gs.HasGangThisTurn = true
@@ -622,7 +623,7 @@ func (roomPlayManager *RoomPlayManager) commitGangAndDraw(
 			util.RemoveTileFromSeat(gs, tile)
 		}
 		gs.AnGangs = append(gs.AnGangs, tile)
-		targets := collectGangPayTargets(game, seatIdx, isXlch)
+		targets := util.CollectGangPayTargets(game, seatIdx, isXlch)
 		gangAction = &model.RoundActionModel{
 			ActionType: clientpb.RoundActionType_ROUND_ACTION_AN_GANG,
 			Targets:    targets,
@@ -654,9 +655,9 @@ func (roomPlayManager *RoomPlayManager) commitGangAndDraw(
 
 	case clientpb.GangType_GANG_TYPE_WAN_GANG:
 		util.RemoveTileFromSeat(gs, tile)
-		gs.Pengs = removeTileOnceFromSlice(gs.Pengs, tile)
+		gs.Pengs = commonutil.RemoveInt32Once(gs.Pengs, tile)
 		gs.WanGangs = append(gs.WanGangs, tile)
-		targets := collectGangPayTargets(game, seatIdx, isXlch)
+		targets := util.CollectGangPayTargets(game, seatIdx, isXlch)
 		gangAction = &model.RoundActionModel{
 			ActionType: clientpb.RoundActionType_ROUND_ACTION_WAN_GANG,
 			Targets:    targets,
@@ -669,7 +670,7 @@ func (roomPlayManager *RoomPlayManager) commitGangAndDraw(
 	gs.LastGangAction = gangAction
 	game.LastChuPai = define.MahjongTileNone
 	game.TurnSeat = seatIdx
-	recordReplayAction(game, seatIdx, clientpb.ReplayActionType_REPLAY_ACTION_GANG, tile)
+	util.RecordReplayAction(game, seatIdx, clientpb.ReplayActionType_REPLAY_ACTION_GANG, tile)
 
 	roomPlayManager.roomPushManager.BroadcastToRoom(room, clientpb.MsgId_ROOM_GANG_NOTIFY_PUSH, &clientpb.RoomGangNotifyPush{
 		PlayerId:  room.Seats[seatIdx].PlayerID,
@@ -694,7 +695,7 @@ func (roomPlayManager *RoomPlayManager) HandleHu(
 	if room == nil || room.Game == nil || room.Game.Phase != clientpb.RoomPhase_ROOM_PHASE_PLAYING {
 		return &rpcpb.RoomHuAnswer{ErrorCode: int32(clientpb.ErrorCode_ROOM_STATE_INVALID)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomHuAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -864,7 +865,7 @@ func (roomPlayManager *RoomPlayManager) ExecuteHu(roomActor *roomactor.RoomActor
 	if isZimo {
 		replayAct = clientpb.ReplayActionType_REPLAY_ACTION_ZI_MO
 	}
-	recordReplayAction(game, seatIdx, replayAct, huTile)
+	util.RecordReplayAction(game, seatIdx, replayAct, huTile)
 
 	// 广播胡牌事件
 	roomPlayManager.roomPushManager.BroadcastToRoom(room, clientpb.MsgId_ROOM_HU_PUSH, &clientpb.RoomHuPush{
@@ -880,22 +881,22 @@ func (roomPlayManager *RoomPlayManager) ExecuteHu(roomActor *roomactor.RoomActor
 	}
 
 	// 5. 若仍有其他玩家也在等待对同一张牌执行胡牌（一炮多响），暂不推进轮次
-	if hasAnyOtherSeatCanHu(game, seatIdx) {
+	if util.HasAnyOtherSeatCanHu(game, seatIdx) {
 		return clientpb.ErrorCode_ERROR_CODE_OK
 	}
 
 	// 6. 全员胡牌表态完毕，清理本轮残留操作并检查血战是否已有 3 家胡牌结束
-	clearAllSeatOptions(game)
+	util.ClearAllSeatOptions(game)
 	game.QiangGangCtx = nil
 	game.LastChuPai = define.MahjongTileNone
 
-	if !isXlch && countHuedSeats(game) >= 3 {
+	if !isXlch && util.CountHuedSeats(game) >= 3 {
 		roomPlayManager.roomSettlementManager.DoRoundOver(roomActor, false)
 		return clientpb.ErrorCode_ERROR_CODE_OK
 	}
 
 	// 7. 轮转至胡牌者的下一位活跃玩家摸牌
-	nextSeat := findNextActiveSeat(room, game, seatIdx)
+	nextSeat := util.FindNextActiveSeat(room, game, seatIdx)
 	if nextSeat == define.MahjongSeatNone {
 		roomPlayManager.roomSettlementManager.DoRoundOver(roomActor, false)
 		return clientpb.ErrorCode_ERROR_CODE_OK
@@ -915,7 +916,7 @@ func (roomPlayManager *RoomPlayManager) HandleGuo(
 	if room == nil || room.Game == nil || room.Game.Phase != clientpb.RoomPhase_ROOM_PHASE_PLAYING {
 		return &rpcpb.RoomGuoAnswer{ErrorCode: int32(clientpb.ErrorCode_ROOM_STATE_INVALID)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomGuoAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -965,7 +966,7 @@ func (roomPlayManager *RoomPlayManager) ExecuteGuo(roomActor *roomactor.RoomActo
 	}
 
 	// 2. 若仍有其他玩家待表态则继续等待
-	if hasAnySeatWithOperations(game) {
+	if util.HasAnySeatWithOperations(game) {
 		return clientpb.ErrorCode_ERROR_CODE_OK
 	}
 
@@ -974,11 +975,11 @@ func (roomPlayManager *RoomPlayManager) ExecuteGuo(roomActor *roomactor.RoomActo
 		lastHu := game.LastHuSeat
 		game.QiangGangCtx = nil
 		game.LastChuPai = define.MahjongTileNone
-		if room.Conf.GameType != int32(clientpb.GameType_GAME_TYPE_XLCH) && countHuedSeats(game) >= 3 {
+		if room.Conf.GameType != int32(clientpb.GameType_GAME_TYPE_XLCH) && util.CountHuedSeats(game) >= 3 {
 			roomPlayManager.roomSettlementManager.DoRoundOver(roomActor, false)
 			return clientpb.ErrorCode_ERROR_CODE_OK
 		}
-		nextSeat := findNextActiveSeat(room, game, lastHu)
+		nextSeat := util.FindNextActiveSeat(room, game, lastHu)
 		if nextSeat == define.MahjongSeatNone {
 			roomPlayManager.roomSettlementManager.DoRoundOver(roomActor, false)
 			return clientpb.ErrorCode_ERROR_CODE_OK
@@ -1023,7 +1024,7 @@ func (roomPlayManager *RoomPlayManager) finishDiscardToFoldsAndAdvance(roomActor
 	}
 	game.LastChuPai = define.MahjongTileNone
 
-	nextSeat := findNextActiveSeat(room, game, chuSeat)
+	nextSeat := util.FindNextActiveSeat(room, game, chuSeat)
 	if nextSeat == define.MahjongSeatNone {
 		roomPlayManager.roomSettlementManager.DoRoundOver(roomActor, false)
 		return
@@ -1040,7 +1041,7 @@ func (roomPlayManager *RoomPlayManager) doUserMoPai(roomActor *roomactor.RoomAct
 	if game == nil {
 		return
 	}
-	tile := drawTileFromWall(game, seatIdx)
+	tile := util.DrawTileFromWall(game, seatIdx)
 	if tile == define.MahjongTileNone {
 		roomPlayManager.roomSettlementManager.DoRoundOver(roomActor, false)
 		return
@@ -1051,7 +1052,7 @@ func (roomPlayManager *RoomPlayManager) doUserMoPai(roomActor *roomactor.RoomAct
 	gs.CanChuPai = true
 	game.TurnSeat = seatIdx
 	game.LastChuPai = define.MahjongTileNone
-	recordReplayAction(game, seatIdx, clientpb.ReplayActionType_REPLAY_ACTION_MO_PAI, tile)
+	util.RecordReplayAction(game, seatIdx, clientpb.ReplayActionType_REPLAY_ACTION_MO_PAI, tile)
 
 	roomPlayManager.broadcastRemainCount(room, game)
 	roomPlayManager.roomPushManager.SendToSeat(room, seatIdx, clientpb.MsgId_ROOM_MO_PAI_PUSH, &clientpb.RoomMoPaiPush{
@@ -1090,9 +1091,9 @@ func (roomPlayManager *RoomPlayManager) checkSelfTurnOperations(
 
 	// 2. 检测暗杠与弯杠（牌墙须还有余牌；血流已胡状态下仅允许不影响听牌结构的杠，这里简化保留暗杠/弯杠检测）
 	if game.CurrentIndex < int32(len(game.Mahjongs)) {
-		checkCanAnGang(gs)
+		util.CheckCanAnGang(gs)
 		if !isFirstButtonTurn {
-			checkCanWanGang(gs)
+			util.CheckCanWanGang(gs)
 		}
 	}
 
@@ -1122,7 +1123,7 @@ func (roomPlayManager *RoomPlayManager) checkCanQiangGang(
 		if other.Hued && !isXlch {
 			continue
 		}
-		if checkCanHuOnDiscard(room, game, other, tile) {
+		if util.CheckCanHuOnDiscard(other, tile) {
 			hasHu = true
 			roomPlayManager.sendSeatOperations(room, game, other, tile)
 		}
@@ -1178,158 +1179,4 @@ func (roomPlayManager *RoomPlayManager) broadcastTurn(room *model.RoomModel, gam
 		TurnSeat:     game.TurnSeat,
 		CountdownSec: countdown,
 	}, define.MahjongSeatNone)
-}
-
-// ==================== 纯牌桌辅助函数 ====================
-
-func drawTileFromWall(game *model.RoundGameModel, seatIdx int32) int32 {
-	if int(game.CurrentIndex) >= len(game.Mahjongs) {
-		return define.MahjongTileNone
-	}
-	tile := game.Mahjongs[game.CurrentIndex]
-	game.CurrentIndex++
-	util.AddTileToSeat(game.Seats[seatIdx], tile)
-	return tile
-}
-
-func checkCanPeng(seat *model.RoundSeatModel, targetTile int32) {
-	if util.TileSuit(targetTile) == seat.DingQueSuit {
-		return
-	}
-	if seat.CountMap[targetTile] >= 2 {
-		seat.CanPeng = true
-	}
-}
-
-func checkCanDianGang(game *model.RoundGameModel, seat *model.RoundSeatModel, targetTile int32) {
-	if int(game.CurrentIndex) >= len(game.Mahjongs) {
-		return
-	}
-	if util.TileSuit(targetTile) == seat.DingQueSuit {
-		return
-	}
-	if seat.CountMap[targetTile] >= 3 {
-		seat.CanGang = true
-		seat.GangTiles = append(seat.GangTiles, targetTile)
-	}
-}
-
-func checkCanAnGang(seat *model.RoundSeatModel) {
-	for tile := int32(0); tile < define.MahjongTileTypeNum; tile++ {
-		if util.TileSuit(tile) == seat.DingQueSuit {
-			continue
-		}
-		if seat.CountMap[tile] == 4 {
-			seat.CanGang = true
-			seat.GangTiles = append(seat.GangTiles, tile)
-		}
-	}
-}
-
-func checkCanWanGang(seat *model.RoundSeatModel) {
-	for _, pengTile := range seat.Pengs {
-		if util.IsValidTile(pengTile) && seat.CountMap[pengTile] == 1 {
-			seat.CanGang = true
-			seat.GangTiles = append(seat.GangTiles, pengTile)
-		}
-	}
-}
-
-func checkCanHuOnDiscard(room *model.RoomModel, game *model.RoundGameModel, seat *model.RoundSeatModel, targetTile int32) bool {
-	if util.TileSuit(targetTile) == seat.DingQueSuit {
-		return false
-	}
-	if seat.GuoHuFan >= 0 {
-		return false
-	}
-	if _, ok := seat.TingMap[targetTile]; ok {
-		seat.CanHu = true
-		return true
-	}
-	return false
-}
-
-func clearAllSeatOptions(game *model.RoundGameModel) {
-	for i := 0; i < 4; i++ {
-		s := game.Seats[i]
-		s.CanPeng = false
-		s.CanGang = false
-		s.GangTiles = nil
-		s.CanHu = false
-	}
-}
-
-func hasAnyOtherSeatCanHu(game *model.RoundGameModel, excludeSeat int32) bool {
-	for i := int32(0); i < 4; i++ {
-		if i != excludeSeat && game.Seats[i].CanHu {
-			return true
-		}
-	}
-	return false
-}
-
-func hasAnySeatWithOperations(game *model.RoundGameModel) bool {
-	for i := 0; i < 4; i++ {
-		s := game.Seats[i]
-		if s.CanPeng || s.CanGang || s.CanHu {
-			return true
-		}
-	}
-	return false
-}
-
-func countHuedSeats(game *model.RoundGameModel) int {
-	cnt := 0
-	for i := 0; i < 4; i++ {
-		if game.Seats[i].Hued {
-			cnt++
-		}
-	}
-	return cnt
-}
-
-func findNextActiveSeat(room *model.RoomModel, game *model.RoundGameModel, currentSeat int32) int32 {
-	isXlch := room.Conf.GameType == int32(clientpb.GameType_GAME_TYPE_XLCH)
-	for step := int32(1); step <= 4; step++ {
-		next := (currentSeat + step) % 4
-		if isXlch || !game.Seats[next].Hued {
-			return next
-		}
-	}
-	return define.MahjongSeatNone
-}
-
-func collectGangPayTargets(game *model.RoundGameModel, gSeat int32, isXlch bool) []int32 {
-	targets := make([]int32, 0, 3)
-	for i := int32(0); i < 4; i++ {
-		if i == gSeat {
-			continue
-		}
-		if isXlch || !game.Seats[i].Hued {
-			targets = append(targets, i)
-		}
-	}
-	return targets
-}
-
-func containsTile(tiles []int32, target int32) bool {
-	for _, t := range tiles {
-		if t == target {
-			return true
-		}
-	}
-	return false
-}
-
-func removeTileOnceFromSlice(tiles []int32, target int32) []int32 {
-	for idx, t := range tiles {
-		if t == target {
-			return append(tiles[:idx], tiles[idx+1:]...)
-		}
-	}
-	return tiles
-}
-
-func recordReplayAction(game *model.RoundGameModel, seatIdx int32, action clientpb.ReplayActionType, tile int32) {
-	game.ActionRecords = append(game.ActionRecords, seatIdx, int32(action), tile)
 }

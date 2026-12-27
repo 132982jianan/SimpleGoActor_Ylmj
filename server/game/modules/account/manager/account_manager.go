@@ -5,8 +5,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"google.golang.org/protobuf/proto"
-
 	"simplegoactor/server/common/access"
 	"simplegoactor/server/common/actor"
 	"simplegoactor/server/common/clock"
@@ -390,18 +388,4 @@ func (accountManager *AccountManager) postSessionActorForceClose(sessionID int64
 			Message:      message,
 		},
 	)
-}
-
-/*
-功能: UnmarshalPlayerBrief 辅助反序列化 PlayerBrief（失败返回 nil）
-*/
-func UnmarshalPlayerBrief(raw []byte) *clientpb.PlayerBrief {
-	if len(raw) == 0 {
-		return nil
-	}
-	brief := &clientpb.PlayerBrief{}
-	if err := proto.Unmarshal(raw, brief); err != nil {
-		return nil
-	}
-	return brief
 }

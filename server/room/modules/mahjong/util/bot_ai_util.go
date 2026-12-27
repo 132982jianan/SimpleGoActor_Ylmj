@@ -1,6 +1,10 @@
 package util
 
 import (
+	"fmt"
+	"math/rand/v2"
+
+	"simplegoactor/server/common/config"
 	"simplegoactor/server/common/define"
 	"simplegoactor/server/room/modules/mahjong/model"
 )
@@ -49,4 +53,23 @@ func ChooseBotDiscardTile(seat *model.RoundSeatModel) int32 {
 		}
 	}
 	return bestTile
+}
+
+/*
+功能: GenerateBotNickname 基于 Luban RandomNameConfig 生成机器人随机国风昵称
+*/
+func GenerateBotNickname(seatIndex int32) string {
+	var prefixes []string
+	var suffixes []string
+	for _, entry := range config.Tables().TbRandomNameConfig.GetDataList() {
+		if entry.PartType == 1 {
+			prefixes = append(prefixes, entry.Text)
+		} else if entry.PartType == 2 {
+			suffixes = append(suffixes, entry.Text)
+		}
+	}
+	if len(prefixes) > 0 && len(suffixes) > 0 {
+		return fmt.Sprintf("[AI]%s%s", prefixes[rand.IntN(len(prefixes))], suffixes[rand.IntN(len(suffixes))])
+	}
+	return fmt.Sprintf("[AI]雀友%d号", seatIndex+1)
 }

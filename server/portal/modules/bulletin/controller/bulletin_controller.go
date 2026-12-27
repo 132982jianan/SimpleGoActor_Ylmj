@@ -2,8 +2,6 @@ package controller
 
 import (
 	"net/http"
-	"strconv"
-	"strings"
 
 	"simplegoactor/server/portal/modules/bulletin"
 	"simplegoactor/server/portal/modules/gateway/httputil"
@@ -32,22 +30,7 @@ func (bulletinController *BulletinController) handleGetBulletins(responseWriter 
 		httputil.WriteError(responseWriter, http.StatusMethodNotAllowed, "仅支持 GET 请求")
 		return
 	}
-	bulletinType := parseOptionalInt32(httpRequest.URL.Query().Get("type"))
-	sectorID := parseOptionalInt32(httpRequest.URL.Query().Get("sectorId"))
+	bulletinType := httputil.QueryInt32(httpRequest, "type", 0)
+	sectorID := httputil.QueryInt32(httpRequest, "sectorId", 0)
 	httputil.WriteJSON(responseWriter, http.StatusOK, bulletinController.bulletinService.HandleGetActiveBulletins(bulletinType, sectorID))
-}
-
-/*
-功能: parseOptionalInt32 安全解析可选的 int32 查询参数
-*/
-func parseOptionalInt32(rawValue string) int32 {
-	trimmed := strings.TrimSpace(rawValue)
-	if trimmed == "" {
-		return 0
-	}
-	parsed, err := strconv.ParseInt(trimmed, 10, 32)
-	if err != nil {
-		return 0
-	}
-	return int32(parsed)
 }

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -112,7 +111,7 @@ func LoadBootstrap(bootstrapPath string, overrideKind string, overrideID int32, 
 	}
 
 	// 2. 应用本机引导、网络身份与 etcd 接入类环境变量
-	applyBootstrapEnvOverrides(appConfig)
+	appConfig.applyBootstrapEnvOverrides()
 
 	// 3. 应用命令行显式参数覆盖
 	if strings.TrimSpace(overrideKind) != "" {
@@ -174,7 +173,7 @@ func (appConfig *AppConfig) ApplyNetConfig(netConfig NetConfig) {
 /*
 功能: applyBootstrapEnvOverrides 仅读取本机引导、网络身份、etcd 与配置中心接入类环境变量
 */
-func applyBootstrapEnvOverrides(appConfig *AppConfig) {
+func (appConfig *AppConfig) applyBootstrapEnvOverrides() {
 	overrideString(&appConfig.Node.Kind, "NODE_KIND")
 	overrideInt32(&appConfig.Node.ID, "NODE_ID")
 	overrideInt32(&appConfig.Node.ServerID, "NODE_SERVER_ID")
@@ -208,54 +207,4 @@ func applyBootstrapEnvOverrides(appConfig *AppConfig) {
 	overrideString(&appConfig.ConfigCenter.OverrideGroup, "CONFIG_OVERRIDE_GROUP")
 	overrideString(&appConfig.ConfigCenter.ConfigDir, "CONFIG_DIR")
 	overrideInt(&appConfig.ConfigCenter.RequestTimeoutSec, "CONFIG_REQUEST_TIMEOUT_SEC")
-}
-
-/*
-功能: overrideString 使用环境变量覆盖字符串配置项
-*/
-func overrideString(target *string, envKey string) bool {
-	if envValue, exists := os.LookupEnv(envKey); exists && strings.TrimSpace(envValue) != "" {
-		*target = strings.TrimSpace(envValue)
-		return true
-	}
-	return false
-}
-
-/*
-功能: overrideInt 使用环境变量覆盖整型配置项
-*/
-func overrideInt(target *int, envKey string) bool {
-	if envValue, exists := os.LookupEnv(envKey); exists && strings.TrimSpace(envValue) != "" {
-		if parsed, err := strconv.Atoi(strings.TrimSpace(envValue)); err == nil {
-			*target = parsed
-			return true
-		}
-	}
-	return false
-}
-
-/*
-功能: overrideInt32 使用环境变量覆盖 32 位整型配置项
-*/
-func overrideInt32(target *int32, envKey string) bool {
-	if envValue, exists := os.LookupEnv(envKey); exists && strings.TrimSpace(envValue) != "" {
-		if parsed, err := strconv.ParseInt(strings.TrimSpace(envValue), 10, 32); err == nil {
-			*target = int32(parsed)
-			return true
-		}
-	}
-	return false
-}
-
-/*
-功能: overrideInt64 使用环境变量覆盖 64 位整型配置项
-*/
-func overrideInt64(target *int64, envKey string) bool {
-	if envValue, exists := os.LookupEnv(envKey); exists && strings.TrimSpace(envValue) != "" {
-		if parsed, err := strconv.ParseInt(strings.TrimSpace(envValue), 10, 64); err == nil {
-			*target = parsed
-			return true
-		}
-	}
-	return false
 }

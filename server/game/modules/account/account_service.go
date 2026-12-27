@@ -12,6 +12,7 @@ import (
 	"simplegoactor/server/common/proto/rpcpb"
 	accountactor "simplegoactor/server/game/modules/account/actor"
 	"simplegoactor/server/game/modules/account/manager"
+	accountutil "simplegoactor/server/game/modules/account/util"
 	"simplegoactor/server/game/modules/player"
 	"simplegoactor/server/game/modules/session"
 	sessionactor "simplegoactor/server/game/modules/session/actor"
@@ -105,7 +106,7 @@ func (accountService *AccountService) HandlePlayerLoginRequest(
 	accountService.sessionService.SendProtoDirect(sessionActor, clientpb.MsgId_PLAYER_LOGIN_RESP, &clientpb.PlayerLoginResp{
 		Code:           clientpb.ErrorCode_ERROR_CODE_OK,
 		NeedCreateRole: loginAns.GetNeedCreateRole(),
-		Brief:          manager.UnmarshalPlayerBrief(loginAns.GetBriefRaw()),
+		Brief:          accountutil.UnmarshalPlayerBrief(loginAns.GetBriefRaw()),
 		ActiveRoomId:   loginAns.GetActiveRoomId(),
 		ServerTimeMs:   clock.NowMillis(),
 	})
@@ -146,7 +147,7 @@ func (accountService *AccountService) HandleCreateRoleRequest(
 	sessionActor.State.PlayerID = createAns.GetPlayerId()
 	accountService.sessionService.SendProtoDirect(sessionActor, clientpb.MsgId_CREATE_ROLE_RESP, &clientpb.CreateRoleResp{
 		Code:  clientpb.ErrorCode_ERROR_CODE_OK,
-		Brief: manager.UnmarshalPlayerBrief(createAns.GetBriefRaw()),
+		Brief: accountutil.UnmarshalPlayerBrief(createAns.GetBriefRaw()),
 	})
 }
 

@@ -104,7 +104,7 @@ func (configService *ConfigService) Load() error {
 	if err != nil {
 		return fmt.Errorf("load luban tables failed: %w", err)
 	}
-	if err := validateTables(tables); err != nil {
+	if err := configService.validateTables(tables); err != nil {
 		return fmt.Errorf("validate luban tables failed: %w", err)
 	}
 
@@ -191,7 +191,7 @@ func (configService *ConfigService) readTableBytes(fileName string) ([]byte, str
 /*
 功能: validateTables 校验已加载的全部幼麟麻将 Luban 数值表核心配置完整性
 */
-func validateTables(tables *xls.Tables) error {
+func (configService *ConfigService) validateTables(tables *xls.Tables) error {
 	if tables == nil || tables.TbGlobalConfig == nil {
 		return fmt.Errorf("tables or TbGlobalConfig is nil")
 	}

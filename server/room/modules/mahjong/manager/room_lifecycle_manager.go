@@ -1,9 +1,7 @@
 package manager
 
 import (
-	"fmt"
 	"log/slog"
-	"math/rand/v2"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -22,6 +20,7 @@ import (
 	"simplegoactor/server/common/rpc"
 	roomactor "simplegoactor/server/room/modules/mahjong/actor"
 	"simplegoactor/server/room/modules/mahjong/model"
+	"simplegoactor/server/room/modules/mahjong/util"
 )
 
 /*
@@ -90,7 +89,7 @@ func (roomLifecycleManager *RoomLifecycleManager) HandleCreateRoom(
 
 	roomActor.State.Room = room
 	roomLifecycleManager.PersistRoomMirror(room)
-	startRoomTicker(roomActor)
+	roomLifecycleManager.startRoomTicker(roomActor)
 
 	snapshotRaw, _ := proto.Marshal(roomLifecycleManager.roomProtoManager.BuildRoomSnapshotProto(room))
 	slog.Info("mahjong room created", "roomId", room.RoomID, "roomUuid", room.RoomUUID, "gameType", room.Conf.GameType, "creatorId", creator.GetPlayerId())
@@ -114,7 +113,7 @@ func (roomLifecycleManager *RoomLifecycleManager) HandleJoinRoom(
 
 	meta := ask.GetPlayer()
 	// 1. 若玩家已在房间内，直接更新最新 GameNodeID/IP/在线态并返回快照
-	if existingIdx := FindSeatByPlayerID(room, meta.GetPlayerId()); existingIdx >= 0 {
+	if existingIdx := util.FindSeatByPlayerID(room, meta.GetPlayerId()); existingIdx >= 0 {
 		seat := room.Seats[existingIdx]
 		seat.Online = true
 		seat.GameNodeID = meta.GetGameNodeId()
@@ -176,7 +175,7 @@ func (roomLifecycleManager *RoomLifecycleManager) HandleReconnectPlayer(
 		return &rpcpb.RoomReconnectAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_ROOM_NOT_FOUND)}, nil
 	}
 	meta := ask.GetPlayer()
-	seatIdx := FindSeatByPlayerID(room, meta.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, meta.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomReconnectAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -217,7 +216,7 @@ func (roomLifecycleManager *RoomLifecycleManager) HandleSetPlayerOffline(
 	if room == nil || room.Destroyed {
 		return &rpcpb.RoomSetPlayerOfflineAnswer{Ok: true}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomSetPlayerOfflineAnswer{Ok: true}, nil
 	}
@@ -251,7 +250,7 @@ func (roomLifecycleManager *RoomLifecycleManager) HandleLeaveRoom(
 	if room.Conf.CreatorID == ask.GetPlayerId() {
 		return &rpcpb.RoomLeaveAnswer{ErrorCode: int32(clientpb.ErrorCode_ROOM_CREATOR_MUST_DISMISS)}, nil
 	}
-	seatIdx := FindSeatByPlayerID(room, ask.GetPlayerId())
+	seatIdx := util.FindSeatByPlayerID(room, ask.GetPlayerId())
 	if seatIdx < 0 {
 		return &rpcpb.RoomLeaveAnswer{ErrorCode: int32(clientpb.ErrorCode_LOBBY_NOT_IN_ROOM)}, nil
 	}
@@ -265,7 +264,7 @@ func (roomLifecycleManager *RoomLifecycleManager) HandleLeaveRoom(
 	}, define.MahjongSeatNone)
 
 	// 若房内已无任何真人玩家则自动销毁房间
-	if countHumanPlayers(room) == 0 {
+	if util.CountHumanPlayers(room) == 0 {
 		roomLifecycleManager.DestroyRoomAndCleanup(roomActor, false, "", nil)
 	}
 	return &rpcpb.RoomLeaveAnswer{ErrorCode: int32(clientpb.ErrorCode_ERROR_CODE_OK)}, nil
@@ -328,7 +327,7 @@ func (roomLifecycleManager *RoomLifecycleManager) HandleAddBot(
 		botID := int64(define.BotPlayerIDBase) - int64(i+1)
 		seat := room.Seats[i]
 		seat.PlayerID = botID
-		seat.Nickname = generateBotNickname(i)
+		seat.Nickname = util.GenerateBotNickname(i)
 		seat.Sex = int32((i % 2) + 1)
 		seat.ClientIP = "127.0.0.1"
 		seat.Online = true
@@ -494,7 +493,7 @@ func (roomLifecycleManager *RoomLifecycleManager) EnsureRoomLoaded(roomActor *ro
 		room.Seats[i] = seat
 	}
 	roomActor.State.Room = room
-	startRoomTicker(roomActor)
+	roomLifecycleManager.startRoomTicker(roomActor)
 	return room
 }
 
@@ -581,7 +580,7 @@ func (roomLifecycleManager *RoomLifecycleManager) DestroyRoomAndCleanup(
 			})
 		} else {
 			// 离线玩家直接同步清理数据库记录，保证下次登录不卡残留房号且退卡不丢失
-			cleanupOfflinePlayerRoomState(seat.PlayerID, room.RoomID, refund, historySummaryRaw)
+			roomLifecycleManager.cleanupOfflinePlayerRoomState(seat.PlayerID, room.RoomID, refund, historySummaryRaw)
 		}
 	}
 
@@ -591,7 +590,7 @@ func (roomLifecycleManager *RoomLifecycleManager) DestroyRoomAndCleanup(
 /*
 功能: cleanupOfflinePlayerRoomState 离线玩家在房间结束时直接持久化清理房号、退房卡并归档战绩摘要
 */
-func cleanupOfflinePlayerRoomState(playerID int64, roomID string, refundGems int64, historySummaryRaw []byte) {
+func (roomLifecycleManager *RoomLifecycleManager) cleanupOfflinePlayerRoomState(playerID int64, roomID string, refundGems int64, historySummaryRaw []byte) {
 	if mongo.Db.DbPlayer == nil {
 		return
 	}
@@ -648,56 +647,9 @@ func cleanupOfflinePlayerRoomState(playerID int64, roomID string, refundGems int
 }
 
 /*
-功能: FindSeatByPlayerID 在房间 4 座位中查找指定玩家 ID 的座位索引（未找到返回 -1）
+功能: startRoomTicker 启动随 RoomActor.Done() 自动退出的 300ms 周期 Tick 驱动协程
 */
-func FindSeatByPlayerID(room *model.RoomModel, playerID int64) int32 {
-	if room == nil || playerID == 0 {
-		return define.MahjongSeatNone
-	}
-	for i := int32(0); i < 4; i++ {
-		if room.Seats[i] != nil && room.Seats[i].PlayerID == playerID {
-			return i
-		}
-	}
-	return define.MahjongSeatNone
-}
-
-/*
-功能: countHumanPlayers 统计房间内真人玩家数量
-*/
-func countHumanPlayers(room *model.RoomModel) int {
-	cnt := 0
-	for i := 0; i < 4; i++ {
-		if room.Seats[i] != nil && room.Seats[i].PlayerID > 0 && !room.Seats[i].IsBot {
-			cnt++
-		}
-	}
-	return cnt
-}
-
-/*
-功能: generateBotNickname 基于 Luban RandomNameConfig 生成机器人随机国风昵称
-*/
-func generateBotNickname(seatIndex int32) string {
-	var prefixes []string
-	var suffixes []string
-	for _, entry := range config.Tables().TbRandomNameConfig.GetDataList() {
-		if entry.PartType == 1 {
-			prefixes = append(prefixes, entry.Text)
-		} else if entry.PartType == 2 {
-			suffixes = append(suffixes, entry.Text)
-		}
-	}
-	if len(prefixes) > 0 && len(suffixes) > 0 {
-		return fmt.Sprintf("[AI]%s%s", prefixes[rand.IntN(len(prefixes))], suffixes[rand.IntN(len(suffixes))])
-	}
-	return fmt.Sprintf("[AI]雀友%d号", seatIndex+1)
-}
-
-/*
-功能: startRoomTicker 启动随 RoomActor.Done() 自动退出的 500ms 周期 Tick 驱动协程
-*/
-func startRoomTicker(roomActor *roomactor.RoomActor) {
+func (roomLifecycleManager *RoomLifecycleManager) startRoomTicker(roomActor *roomactor.RoomActor) {
 	actorID := roomActor.ID
 	doneCh := roomActor.Done()
 	go func() {

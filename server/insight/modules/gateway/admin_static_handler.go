@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"simplegoactor/server/insight/modules/gateway/httputil"
 )
 
 /*
@@ -19,13 +21,15 @@ type AdminStaticHandler struct {
 功能: NewAdminStaticHandler 按配置与回退候选路径定位前端静态资源目录并构造托管处理器
 */
 func NewAdminStaticHandler(configuredDir string) *AdminStaticHandler {
-	resolvedDir := resolveAdminDistDir(configuredDir)
+	handler := &AdminStaticHandler{}
+	resolvedDir := handler.resolveAdminDistDir(configuredDir)
 	if resolvedDir != "" {
 		slog.Info("insight admin static frontend mounted", "distDir", resolvedDir)
 	} else {
 		slog.Warn("insight admin static frontend dist not found, only /api/admin/* will be served", "configured", configuredDir)
 	}
-	return &AdminStaticHandler{distDir: resolvedDir}
+	handler.distDir = resolvedDir
+	return handler
 }
 
 /*
@@ -60,7 +64,7 @@ func (adminStaticHandler *AdminStaticHandler) ServeHTTP(responseWriter http.Resp
 		if strings.HasPrefix(requestPath, "/assets/") {
 			responseWriter.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		} else {
-			setNoCacheHeaders(responseWriter)
+			httputil.SetNoCacheHeaders(responseWriter)
 		}
 		http.ServeFile(responseWriter, httpRequest, candidatePath)
 		return
@@ -69,7 +73,7 @@ func (adminStaticHandler *AdminStaticHandler) ServeHTTP(responseWriter http.Resp
 	// 4. 浏览器页面导航（Accept 含 text/html）回退 index.html，其余缺失资源返回 404
 	if strings.Contains(httpRequest.Header.Get("Accept"), "text/html") {
 		indexPath := filepath.Join(adminStaticHandler.distDir, "index.html")
-		setNoCacheHeaders(responseWriter)
+		httputil.SetNoCacheHeaders(responseWriter)
 		http.ServeFile(responseWriter, httpRequest, indexPath)
 		return
 	}
@@ -79,7 +83,7 @@ func (adminStaticHandler *AdminStaticHandler) ServeHTTP(responseWriter http.Resp
 /*
 功能: resolveAdminDistDir 按优先级查找包含 index.html 的前端静态产物目录
 */
-func resolveAdminDistDir(configuredDir string) string {
+func (adminStaticHandler *AdminStaticHandler) resolveAdminDistDir(configuredDir string) string {
 	candidates := []string{
 		strings.TrimSpace(configuredDir),
 		"/app/admin_dist",
@@ -102,13 +106,4 @@ func resolveAdminDistDir(configuredDir string) string {
 		}
 	}
 	return ""
-}
-
-/*
-功能: setNoCacheHeaders 为 SPA 入口页设置禁缓存响应头，保证前端发版后刷新即时生效
-*/
-func setNoCacheHeaders(responseWriter http.ResponseWriter) {
-	responseWriter.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-	responseWriter.Header().Set("Pragma", "no-cache")
-	responseWriter.Header().Set("Expires", "0")
 }

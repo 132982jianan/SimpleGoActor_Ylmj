@@ -60,14 +60,14 @@ func BindHandlers(
 			panic(fmt.Sprintf("client request handler cannot be nil for msgId=%s", messageID.String()))
 		}
 		container.Provide(handler)
-		bindSingleHandler(clientMsgDispatcher, messageID, handler)
+		clientMsgDispatcher.bindSingleHandler(messageID, handler)
 	}
 }
 
 /*
 功能: bindSingleHandler 通过反射解析客户端 Handler 签名并注册到 MsgId 分发表
 */
-func bindSingleHandler(clientMsgDispatcher *ClientMsgDispatcher, messageID clientpb.MsgId, handler any) {
+func (clientMsgDispatcher *ClientMsgDispatcher) bindSingleHandler(messageID clientpb.MsgId, handler any) {
 	handlerValue := reflect.ValueOf(handler)
 	methodValue := handlerValue.MethodByName("Handle")
 	if !methodValue.IsValid() {

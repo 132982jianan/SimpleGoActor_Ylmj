@@ -52,7 +52,7 @@ func (playerManager *PlayerManager) HandlePlayerOnline(
 		if saveIntervalSec <= 0 {
 			saveIntervalSec = 180
 		}
-		startPlayerFlushTicker(playerActor, time.Duration(saveIntervalSec)*time.Second)
+		playerManager.startPlayerFlushTicker(playerActor, time.Duration(saveIntervalSec)*time.Second)
 		playerActor.OnClose(func() {
 			playerManager.SavePlayerNow(playerActor)
 		})
@@ -374,7 +374,7 @@ func (playerManager *PlayerManager) ensurePlayerLoaded(playerActor *playeractor.
 /*
 功能: startPlayerFlushTicker 启动随 PlayerActor 生命周期自动退出的周期脏数据落盘定时器
 */
-func startPlayerFlushTicker(playerActor *playeractor.PlayerActor, interval time.Duration) {
+func (playerManager *PlayerManager) startPlayerFlushTicker(playerActor *playeractor.PlayerActor, interval time.Duration) {
 	actorID := playerActor.ID
 	doneCh := playerActor.Done()
 	go func() {

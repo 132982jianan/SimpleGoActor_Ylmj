@@ -76,7 +76,7 @@ func (cfgHistoryManager *CfgHistoryManager) HandleListHistory(
 
 	items := make([]model.CfgHistoryItem, 0, len(docs))
 	for _, doc := range docs {
-		items = append(items, toHistoryItemView(doc))
+		items = append(items, cfgHistoryManager.toHistoryItemView(doc))
 	}
 	return &model.CfgHistoryPageResponse{
 		Total:    totalCount,
@@ -103,7 +103,7 @@ func (cfgHistoryManager *CfgHistoryManager) HandleGetHistoryDetail(historyID int
 	if doc == nil {
 		return nil, httputil.NotFound(fmt.Sprintf("历史版本 #%d 不存在", historyID))
 	}
-	view := toHistoryItemView(doc)
+	view := cfgHistoryManager.toHistoryItemView(doc)
 	return &view, nil
 }
 
@@ -146,7 +146,7 @@ func (cfgHistoryManager *CfgHistoryManager) HandleRollback(
 /*
 功能: toHistoryItemView 将 DbCfgHistory 文档转换为前端 JSON 视图结构
 */
-func toHistoryItemView(doc *db.DbCfgHistory) model.CfgHistoryItem {
+func (cfgHistoryManager *CfgHistoryManager) toHistoryItemView(doc *db.DbCfgHistory) model.CfgHistoryItem {
 	return model.CfgHistoryItem{
 		ID:              doc.ID,
 		Namespace:       doc.Namespace,

@@ -173,7 +173,7 @@ func (nodeSubscriber *NodeSubscriber) reconcileKind(nodeKind etcd.NodeKind, node
 			continue
 		}
 		desiredNode, stillAlive := desiredByKey[connKey]
-		if !stillAlive || !isSameEndpoint(existingConn.nodeInfo, desiredNode) {
+		if !stillAlive || !existingConn.nodeInfo.IsSameEndpoint(desiredNode) {
 			staleConns = append(staleConns, removedConnInfo{
 				nodeInfo: existingConn.nodeInfo,
 				grpcConn: existingConn.grpcConn,
@@ -220,15 +220,6 @@ func (nodeSubscriber *NodeSubscriber) reconcileKind(nodeKind etcd.NodeKind, node
 		)
 		_ = removed.grpcConn.Close()
 	}
-}
-
-/*
-功能: isSameEndpoint 比较两个集群节点信息的 RPC 地址与启动时间是否一致
-*/
-func isSameEndpoint(firstNode etcd.NodeInfo, secondNode etcd.NodeInfo) bool {
-	return firstNode.PrivateIP == secondNode.PrivateIP &&
-		firstNode.PrivateRPCPort == secondNode.PrivateRPCPort &&
-		firstNode.StartInstant == secondNode.StartInstant
 }
 
 /*

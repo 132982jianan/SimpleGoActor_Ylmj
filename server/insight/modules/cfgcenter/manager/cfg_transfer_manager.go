@@ -15,7 +15,9 @@ import (
 	"simplegoactor/server/common/config"
 	"simplegoactor/server/common/configcenter"
 	"simplegoactor/server/common/etcd"
+	commonutil "simplegoactor/server/common/util"
 	"simplegoactor/server/insight/modules/cfgcenter/model"
+	cfgcenterutil "simplegoactor/server/insight/modules/cfgcenter/util"
 	"simplegoactor/server/insight/modules/gateway/httputil"
 )
 
@@ -52,7 +54,7 @@ func (cfgTransferManager *CfgTransferManager) HandleExportZip(
 	}
 
 	groupFilter := strings.TrimSpace(rawGroup)
-	dataIDSet := parseCSVSet(rawDataIDs)
+	dataIDSet := commonutil.ParseCSVSet(rawDataIDs)
 
 	// 2. 拉取该命名空间全部生效配置（排除 *_default.yml 模板）
 	keyPrefix := cfgTransferManager.etcdService.KeyPrefix()
@@ -130,10 +132,10 @@ func (cfgTransferManager *CfgTransferManager) HandleImport(
 	if defaultGroup == "" {
 		defaultGroup = config.DefaultConfigGroup
 	}
-	policy := normalizeTransferPolicy(rawPolicy)
+	policy := cfgTransferManager.normalizeTransferPolicy(rawPolicy)
 
 	// 2. 解析上传文件（支持 .zip 批量包或单 .yml/.yaml 文件）
-	candidates, err := parseImportCandidates(fileName, fileBytes, defaultGroup)
+	candidates, err := cfgTransferManager.parseImportCandidates(fileName, fileBytes, defaultGroup)
 	if err != nil {
 		return nil, err
 	}
@@ -171,13 +173,13 @@ func (cfgTransferManager *CfgTransferManager) HandleClone(
 	if cfgTransferManager.etcdService == nil || cfgTransferManager.etcdService.Client() == nil {
 		return nil, httputil.ServiceUnavailable("内置 etcd 客户端未就绪")
 	}
-	policy := normalizeTransferPolicy(request.Policy)
+	policy := cfgTransferManager.normalizeTransferPolicy(request.Policy)
 
 	// 2. 从来源命名空间逐条拉取实时 YAML 正文
 	keyPrefix := cfgTransferManager.etcdService.KeyPrefix()
 	candidates := make([]importCandidateEntry, 0, len(request.Items))
 	for _, target := range request.Items {
-		_, srcGroup, dataID, err := ValidateTriplet(sourceNS, target.Group, target.DataID)
+		_, srcGroup, dataID, err := cfgcenterutil.ValidateTriplet(sourceNS, target.Group, target.DataID)
 		if err != nil {
 			return nil, err
 		}
@@ -322,7 +324,7 @@ func (cfgTransferManager *CfgTransferManager) keyExists(fullKey string) (bool, e
 /*
 功能: parseImportCandidates 从上传的 ZIP 归档或单个 YAML 文件解析待导入配置清单
 */
-func parseImportCandidates(fileName string, fileBytes []byte, defaultGroup string) ([]importCandidateEntry, error) {
+func (cfgTransferManager *CfgTransferManager) parseImportCandidates(fileName string, fileBytes []byte, defaultGroup string) ([]importCandidateEntry, error) {
 	lowerName := strings.ToLower(strings.TrimSpace(fileName))
 	if strings.HasSuffix(lowerName, ".yml") || strings.HasSuffix(lowerName, ".yaml") {
 		baseName := path.Base(strings.ReplaceAll(fileName, "\\", "/"))
@@ -387,7 +389,7 @@ func parseImportCandidates(fileName string, fileBytes []byte, defaultGroup strin
 /*
 功能: normalizeTransferPolicy 归一化批量导入与克隆冲突策略（默认 skip）
 */
-func normalizeTransferPolicy(rawPolicy string) string {
+func (cfgTransferManager *CfgTransferManager) normalizeTransferPolicy(rawPolicy string) string {
 	switch strings.ToLower(strings.TrimSpace(rawPolicy)) {
 	case TransferPolicyAbort:
 		return TransferPolicyAbort
@@ -396,22 +398,4 @@ func normalizeTransferPolicy(rawPolicy string) string {
 	default:
 		return TransferPolicySkip
 	}
-}
-
-/*
-功能: parseCSVSet 解析逗号分隔的配置标识列表为去重集合
-*/
-func parseCSVSet(rawCSV string) map[string]bool {
-	trimmed := strings.TrimSpace(rawCSV)
-	if trimmed == "" {
-		return nil
-	}
-	result := make(map[string]bool)
-	for _, part := range strings.Split(trimmed, ",") {
-		item := strings.TrimSpace(part)
-		if item != "" {
-			result[item] = true
-		}
-	}
-	return result
 }

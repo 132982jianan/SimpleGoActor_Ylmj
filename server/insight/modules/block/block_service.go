@@ -1,8 +1,6 @@
 package block
 
 import (
-	"strconv"
-
 	"simplegoactor/server/insight/modules/block/manager"
 	"simplegoactor/server/insight/modules/block/model"
 	"simplegoactor/server/insight/modules/gateway/httputil"
@@ -19,14 +17,14 @@ type BlockService struct {
 功能: HandleListActiveBlocks 查询当前生效中的封禁与禁言列表
 */
 func (blockService *BlockService) HandleListActiveBlocks(adminContext *httputil.AdminContext) (*model.BlockPageResponse, error) {
-	return blockService.blockManager.HandleQueryBlocks(parseBlockQuery(adminContext, true))
+	return blockService.blockManager.HandleQueryBlocks(blockService.parseBlockQuery(adminContext, true))
 }
 
 /*
 功能: HandleListBlockLogs 查询全量历史封禁与解封操作记录
 */
 func (blockService *BlockService) HandleListBlockLogs(adminContext *httputil.AdminContext) (*model.BlockPageResponse, error) {
-	return blockService.blockManager.HandleQueryBlocks(parseBlockQuery(adminContext, false))
+	return blockService.blockManager.HandleQueryBlocks(blockService.parseBlockQuery(adminContext, false))
 }
 
 /*
@@ -40,9 +38,9 @@ func (blockService *BlockService) HandleCreateBlock(adminContext *httputil.Admin
 功能: HandleRemoveBlock 解除指定封禁或禁言记录
 */
 func (blockService *BlockService) HandleRemoveBlock(adminContext *httputil.AdminContext, requestBody *model.RemoveBlockRequest) (*model.BlockItem, error) {
-	blockID, err := strconv.ParseInt(adminContext.Request.PathValue("id"), 10, 64)
-	if err != nil || blockID <= 0 {
-		return nil, httputil.BadRequest("非法的封禁记录 ID")
+	blockID, err := httputil.PathPositiveInt64(adminContext.Request, "id", "非法的封禁记录 ID")
+	if err != nil {
+		return nil, err
 	}
 	return blockService.blockManager.HandleRemoveBlock(adminContext.Principal, blockID, requestBody, adminContext.RemoteIP)
 }
@@ -50,7 +48,7 @@ func (blockService *BlockService) HandleRemoveBlock(adminContext *httputil.Admin
 /*
 功能: parseBlockQuery 解析封禁列表与历史日志的统一 URL 查询参数
 */
-func parseBlockQuery(adminContext *httputil.AdminContext, onlyActive bool) model.BlockQuery {
+func (blockService *BlockService) parseBlockQuery(adminContext *httputil.AdminContext, onlyActive bool) model.BlockQuery {
 	queryValues := adminContext.Request.URL.Query()
 	return model.BlockQuery{
 		TargetType: queryValues.Get("targetType"),

@@ -1,8 +1,6 @@
 package manager
 
 import (
-	"crypto/rand"
-	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -13,6 +11,7 @@ import (
 	"simplegoactor/server/common/config"
 	"simplegoactor/server/common/db"
 	"simplegoactor/server/common/mongo"
+	commonutil "simplegoactor/server/common/util"
 	"simplegoactor/server/insight/modules/auth/model"
 	"simplegoactor/server/insight/modules/gateway/httputil"
 )
@@ -105,7 +104,7 @@ func (gmAuthManager *GmAuthManager) HandleLogin(loginRequest *model.LoginRequest
 	}
 
 	// 2. 生成会话 jti、签发 HS256 JWT 并持久化至 db_gm_session
-	sessionID := generateRandomSessionID()
+	sessionID := commonutil.GenerateRandomHex(16)
 	nowTime := time.Now()
 	expireHours := gmAuthManager.appConfig.Insight.JWTExpireHours
 	if expireHours <= 0 {
@@ -151,7 +150,7 @@ func (gmAuthManager *GmAuthManager) HandleLogin(loginRequest *model.LoginRequest
 	return &model.LoginResponse{
 		Token:     tokenString,
 		ExpiresAt: expiresAtMillis,
-		User:      toGmUserView(userDoc),
+		User:      gmAuthManager.toGmUserView(userDoc),
 	}, nil
 }
 
@@ -221,7 +220,7 @@ func (gmAuthManager *GmAuthManager) HandleGetMe(principal *httputil.AdminPrincip
 	if err != nil || userDoc == nil {
 		return nil, httputil.Unauthorized("账号不存在")
 	}
-	view := toGmUserView(userDoc)
+	view := gmAuthManager.toGmUserView(userDoc)
 	return &view, nil
 }
 
@@ -288,7 +287,7 @@ func (gmAuthManager *GmAuthManager) HandleListUsers() ([]model.GmUserView, error
 	}
 	views := make([]model.GmUserView, 0, len(docs))
 	for _, userDoc := range docs {
-		views = append(views, toGmUserView(userDoc))
+		views = append(views, gmAuthManager.toGmUserView(userDoc))
 	}
 	return views, nil
 }
@@ -345,7 +344,7 @@ func (gmAuthManager *GmAuthManager) HandleCreateUser(
 	// 3. 记录审计日志并返回脱敏视图
 	summary := fmt.Sprintf("role=%s, usedBy=%s", role, userDoc.UsedBy)
 	gmAuthManager.gmAuditManager.RecordAuditLog(principal.Username, "user", "user.create", username, summary, true, "ok", remoteIP)
-	view := toGmUserView(userDoc)
+	view := gmAuthManager.toGmUserView(userDoc)
 	return &view, nil
 }
 
@@ -452,7 +451,7 @@ func (gmAuthManager *GmAuthManager) jwtSecret() string {
 /*
 功能: toGmUserView 将数据库用户文档转换为不含密码哈希的脱敏视图
 */
-func toGmUserView(userDoc *db.DbGmUser) model.GmUserView {
+func (gmAuthManager *GmAuthManager) toGmUserView(userDoc *db.DbGmUser) model.GmUserView {
 	return model.GmUserView{
 		Username:           userDoc.Username,
 		Role:               userDoc.Role,
@@ -462,13 +461,4 @@ func toGmUserView(userDoc *db.DbGmUser) model.GmUserView {
 		CreatedAt:          userDoc.CreatedAt,
 		LastLoginAt:        userDoc.LastLoginAt,
 	}
-}
-
-/*
-功能: generateRandomSessionID 生成 128 位高熵随机十六进制会话 ID
-*/
-func generateRandomSessionID() string {
-	randomBytes := make([]byte, 16)
-	_, _ = rand.Read(randomBytes)
-	return hex.EncodeToString(randomBytes)
 }

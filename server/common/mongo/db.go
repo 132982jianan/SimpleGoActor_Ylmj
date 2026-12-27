@@ -61,12 +61,12 @@ var Db = &DbRegistry{}
 /*
 功能: initScopedCollections 按当前节点类型严格绑定授权的 MongoDB 两层逻辑分库集合句柄与索引
 */
-func initScopedCollections(
+func (dbRegistry *DbRegistry) initScopedCollections(
 	nodeKind etcd.NodeKind,
 	mjDB *mongodriver.Database,
 	insightDB *mongodriver.Database,
 ) error {
-	*Db = DbRegistry{}
+	*dbRegistry = DbRegistry{}
 	if mjDB == nil {
 		return fmt.Errorf("mahjong database handle is nil")
 	}

@@ -2,7 +2,6 @@ package manager
 
 import (
 	"fmt"
-	"math/rand/v2"
 	"sort"
 	"strings"
 
@@ -16,6 +15,7 @@ import (
 	"simplegoactor/server/common/proto/clientpb"
 	"simplegoactor/server/common/proto/rpcpb"
 	"simplegoactor/server/common/rpc"
+	commonutil "simplegoactor/server/common/util"
 )
 
 /*
@@ -100,7 +100,7 @@ func (roomDirectoryManager *RoomDirectoryManager) HandleAllocRoom(
 	}
 	var roomID string
 	for attempt := 0; attempt < 128; attempt++ {
-		candidate := generateNumericRoomID(roomIDLen)
+		candidate := commonutil.GenerateNumericCode(roomIDLen)
 		if _, exists := roomDirectoryActor.State.RoomID2RouteMap[candidate]; !exists {
 			roomID = candidate
 			break
@@ -279,16 +279,4 @@ func (roomDirectoryManager *RoomDirectoryManager) HandleShutdown(
 ) (*rpcpb.CenterActorShutdownAnswer, error) {
 	roomDirectoryActor.Close()
 	return &rpcpb.CenterActorShutdownAnswer{Ok: true}, nil
-}
-
-/*
-功能: generateNumericRoomID 生成指定长度的纯数字房间号（首字符非 0，兼容原版 6 位展示）
-*/
-func generateNumericRoomID(length int) string {
-	digits := make([]byte, length)
-	digits[0] = byte('1' + rand.IntN(9))
-	for idx := 1; idx < length; idx++ {
-		digits[idx] = byte('0' + rand.IntN(10))
-	}
-	return string(digits)
 }

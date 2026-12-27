@@ -1,8 +1,6 @@
 package bulletin
 
 import (
-	"strconv"
-
 	"simplegoactor/server/insight/modules/bulletin/manager"
 	"simplegoactor/server/insight/modules/bulletin/model"
 	"simplegoactor/server/insight/modules/gateway/httputil"
@@ -70,7 +68,7 @@ func (bulletinService *BulletinService) HandleCreateBulletin(adminContext *httpu
 功能: HandleUpdateBulletin 编辑已有公告
 */
 func (bulletinService *BulletinService) HandleUpdateBulletin(adminContext *httputil.AdminContext, requestBody *model.SaveBulletinRequest) (*model.BulletinItem, error) {
-	bulletinID, err := parseBulletinPathID(adminContext)
+	bulletinID, err := httputil.PathPositiveInt64(adminContext.Request, "id", "非法的公告 ID")
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +79,7 @@ func (bulletinService *BulletinService) HandleUpdateBulletin(adminContext *httpu
 功能: HandleOfflineBulletin 将指定公告提前下线
 */
 func (bulletinService *BulletinService) HandleOfflineBulletin(adminContext *httputil.AdminContext) (*model.BulletinItem, error) {
-	bulletinID, err := parseBulletinPathID(adminContext)
+	bulletinID, err := httputil.PathPositiveInt64(adminContext.Request, "id", "非法的公告 ID")
 	if err != nil {
 		return nil, err
 	}
@@ -92,7 +90,7 @@ func (bulletinService *BulletinService) HandleOfflineBulletin(adminContext *http
 功能: HandleBroadcastBulletin 立即向在线游戏服推送一次滚屏公告
 */
 func (bulletinService *BulletinService) HandleBroadcastBulletin(adminContext *httputil.AdminContext) (*model.BulletinBroadcastResponse, error) {
-	bulletinID, err := parseBulletinPathID(adminContext)
+	bulletinID, err := httputil.PathPositiveInt64(adminContext.Request, "id", "非法的公告 ID")
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +101,7 @@ func (bulletinService *BulletinService) HandleBroadcastBulletin(adminContext *ht
 功能: HandleDeleteBulletin 删除指定公告
 */
 func (bulletinService *BulletinService) HandleDeleteBulletin(adminContext *httputil.AdminContext) (any, error) {
-	bulletinID, err := parseBulletinPathID(adminContext)
+	bulletinID, err := httputil.PathPositiveInt64(adminContext.Request, "id", "非法的公告 ID")
 	if err != nil {
 		return nil, err
 	}
@@ -111,16 +109,4 @@ func (bulletinService *BulletinService) HandleDeleteBulletin(adminContext *httpu
 		return nil, err
 	}
 	return nil, nil
-}
-
-/*
-功能: parseBulletinPathID 从 URL 路径参数解析合法的公告 ID
-*/
-func parseBulletinPathID(adminContext *httputil.AdminContext) (int64, error) {
-	rawID := adminContext.Request.PathValue("id")
-	bulletinID, err := strconv.ParseInt(rawID, 10, 64)
-	if err != nil || bulletinID <= 0 {
-		return 0, httputil.BadRequest("非法的公告 ID")
-	}
-	return bulletinID, nil
 }

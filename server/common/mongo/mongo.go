@@ -16,16 +16,6 @@ import (
 	"simplegoactor/server/common/etcd"
 )
 
-// defaultDBTimeout 数据库单次操作默认超时时间
-const defaultDBTimeout = 10 * time.Second
-
-/*
-功能: newDBContext 构造带默认超时控制的 MongoDB 读写上下文
-*/
-func newDBContext() (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.Background(), defaultDBTimeout)
-}
-
 /*
 MongoDB 两层逻辑分库连接管理服务（实现统一 Lifecycle 接口）：
 - simplegoactor_mj：全服麻将业务库（账号/玩家/活跃房间/战绩录像/发号/公告/封禁/时钟）
@@ -98,7 +88,7 @@ func (mongoService *MongoService) Init() error {
 		mountedNames = append(mountedNames, insightDBName)
 	}
 
-	if err := initScopedCollections(nodeKind, mongoService.mjDB, mongoService.insightDB); err != nil {
+	if err := Db.initScopedCollections(nodeKind, mongoService.mjDB, mongoService.insightDB); err != nil {
 		return fmt.Errorf("init scoped mongodb collections failed: %w", err)
 	}
 

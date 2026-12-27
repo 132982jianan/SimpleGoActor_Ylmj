@@ -71,7 +71,7 @@ func (skipList *SkipList[K]) Upsert(key K, score int64, updatedAt int64) {
 		} else {
 			rank[lvl] = rank[lvl+1]
 		}
-		for curr.forward[lvl] != nil && less(curr.forward[lvl].entry, entry) {
+		for curr.forward[lvl] != nil && curr.forward[lvl].entry.lessThan(entry) {
 			rank[lvl] += curr.span[lvl]
 			curr = curr.forward[lvl]
 		}
@@ -121,7 +121,7 @@ func (skipList *SkipList[K]) Delete(key K) bool {
 	var update [maxLevel]*skipNode[K]
 	curr := skipList.head
 	for lvl := skipList.level - 1; lvl >= 0; lvl-- {
-		for curr.forward[lvl] != nil && less(curr.forward[lvl].entry, target.entry) {
+		for curr.forward[lvl] != nil && curr.forward[lvl].entry.lessThan(target.entry) {
 			curr = curr.forward[lvl]
 		}
 		update[lvl] = curr
@@ -163,7 +163,7 @@ func (skipList *SkipList[K]) GetRank(key K) (int, Entry[K], bool) {
 	rank := 0
 	curr := skipList.head
 	for lvl := skipList.level - 1; lvl >= 0; lvl-- {
-		for curr.forward[lvl] != nil && less(curr.forward[lvl].entry, target.entry) {
+		for curr.forward[lvl] != nil && curr.forward[lvl].entry.lessThan(target.entry) {
 			rank += curr.span[lvl]
 			curr = curr.forward[lvl]
 		}

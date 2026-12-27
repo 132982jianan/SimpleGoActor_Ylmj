@@ -62,7 +62,7 @@ func (whitelistManager *WhitelistManager) HandleResolveAccount(mode string, rawV
 	}
 	return &model.WhitelistResolveResponse{
 		Account: accountDoc.AccountKey,
-		Roles:   loadPlayerRoleBriefs(accountDoc.PlayerID),
+		Roles:   whitelistManager.loadPlayerRoleBriefs(accountDoc.PlayerID),
 	}, nil
 }
 
@@ -285,7 +285,7 @@ func (whitelistManager *WhitelistManager) toWhitelistItem(doc *db.DbGmWhitelist,
 	roles := []model.WhitelistRoleBrief{}
 	if doc.TargetType == access.TargetTypeAccount && mongo.Db.DbAccount != nil {
 		if accountDoc, err := mongo.Db.DbAccount.FindOne(doc.TargetValue); err == nil && accountDoc != nil {
-			roles = loadPlayerRoleBriefs(accountDoc.PlayerID)
+			roles = whitelistManager.loadPlayerRoleBriefs(accountDoc.PlayerID)
 		}
 	}
 	return model.WhitelistItem{
@@ -306,7 +306,7 @@ func (whitelistManager *WhitelistManager) toWhitelistItem(doc *db.DbGmWhitelist,
 /*
 功能: loadPlayerRoleBriefs 按玩家 ID 查询角色简要信息用于白名单视图展示
 */
-func loadPlayerRoleBriefs(playerID int64) []model.WhitelistRoleBrief {
+func (whitelistManager *WhitelistManager) loadPlayerRoleBriefs(playerID int64) []model.WhitelistRoleBrief {
 	if playerID <= 0 || mongo.Db.DbPlayer == nil {
 		return []model.WhitelistRoleBrief{}
 	}

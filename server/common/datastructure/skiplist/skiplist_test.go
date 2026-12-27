@@ -75,7 +75,7 @@ func TestSkipListRandomFuzzAgainstSort(t *testing.T) {
 		expected = append(expected, entry)
 	}
 	sort.Slice(expected, func(i, j int) bool {
-		return less(expected[i], expected[j])
+		return expected[i].lessThan(expected[j])
 	})
 
 	actual := sl.All()

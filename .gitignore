@@ -1,6 +1,5 @@
 # Deploy runtime volumes, compiled binaries & local env overrides
 deploy/data/
-deploy/.env
 
 # Go build, test & coverage artifacts
 server/bin/

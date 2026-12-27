@@ -114,6 +114,26 @@ func QueryInt64(httpRequest *http.Request, paramName string, defaultValue int64)
 }
 
 /*
+功能: PathPositiveInt64 从 URL 路径参数解析正整数 64 位 ID，非法时返回 400 错误
+*/
+func PathPositiveInt64(httpRequest *http.Request, paramName string, invalidMsg string) (int64, error) {
+	parsed, err := strconv.ParseInt(strings.TrimSpace(httpRequest.PathValue(paramName)), 10, 64)
+	if err != nil || parsed <= 0 {
+		return 0, BadRequest(invalidMsg)
+	}
+	return parsed, nil
+}
+
+/*
+功能: SetNoCacheHeaders 为 SPA 入口页设置禁缓存响应头，保证前端发版后刷新即时生效
+*/
+func SetNoCacheHeaders(responseWriter http.ResponseWriter) {
+	responseWriter.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+	responseWriter.Header().Set("Pragma", "no-cache")
+	responseWriter.Header().Set("Expires", "0")
+}
+
+/*
 功能: TruncateSummary 将审计摘要文本截断至安全上限长度，避免超大载荷撑爆日志集合
 */
 func TruncateSummary(rawSummary string) string {

@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"net"
 	"net/http"
+	"strconv"
+	"strings"
 )
 
 /*
@@ -124,4 +127,36 @@ func HandlePostOptional[Req any, Resp any](handler func(requestBody *Req) (Resp,
 		}
 		WriteJSON(responseWriter, http.StatusOK, responseBody)
 	})
+}
+
+/*
+功能: QueryInt32 安全解析 URL 查询参数中的可选 int32 数值（为空或非法时返回默认值）
+*/
+func QueryInt32(httpRequest *http.Request, paramName string, defaultValue int32) int32 {
+	trimmed := strings.TrimSpace(httpRequest.URL.Query().Get(paramName))
+	if trimmed == "" {
+		return defaultValue
+	}
+	parsed, err := strconv.ParseInt(trimmed, 10, 32)
+	if err != nil {
+		return defaultValue
+	}
+	return int32(parsed)
+}
+
+/*
+功能: ExtractRemoteIP 提取请求客户端真实来源 IP 地址（优先 X-Forwarded-For）
+*/
+func ExtractRemoteIP(httpRequest *http.Request) string {
+	if forwarded := strings.TrimSpace(httpRequest.Header.Get("X-Forwarded-For")); forwarded != "" {
+		parts := strings.Split(forwarded, ",")
+		if len(parts) > 0 && strings.TrimSpace(parts[0]) != "" {
+			return strings.TrimSpace(parts[0])
+		}
+	}
+	host, _, err := net.SplitHostPort(strings.TrimSpace(httpRequest.RemoteAddr))
+	if err == nil && host != "" {
+		return host
+	}
+	return strings.TrimSpace(httpRequest.RemoteAddr)
 }

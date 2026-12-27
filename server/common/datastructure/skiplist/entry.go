@@ -12,14 +12,14 @@ type Entry[K cmp.Ordered] struct {
 }
 
 /*
-功能: less 定义严格全序：分高靠前 -> 同分先达靠前 -> Key 升序兜底
+功能: lessThan 定义严格全序：分高靠前 -> 同分先达靠前 -> Key 升序兜底
 */
-func less[K cmp.Ordered](left Entry[K], right Entry[K]) bool {
-	if left.Score != right.Score {
-		return left.Score > right.Score
+func (entry Entry[K]) lessThan(other Entry[K]) bool {
+	if entry.Score != other.Score {
+		return entry.Score > other.Score
 	}
-	if left.UpdatedAt != right.UpdatedAt {
-		return left.UpdatedAt < right.UpdatedAt
+	if entry.UpdatedAt != other.UpdatedAt {
+		return entry.UpdatedAt < other.UpdatedAt
 	}
-	return left.Key < right.Key
+	return entry.Key < other.Key
 }

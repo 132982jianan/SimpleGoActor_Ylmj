@@ -174,7 +174,7 @@ func (blockManager *BlockManager) HandleCreateBlock(
 		true, kickedMsg, remoteIP,
 	)
 
-	item := toBlockItem(blockDoc, nowMs)
+	item := blockManager.toBlockItem(blockDoc, nowMs)
 	return &item, nil
 }
 
@@ -218,7 +218,7 @@ func (blockManager *BlockManager) HandleRemoveBlock(
 		fmt.Sprintf("blockId=%d reason=%s", blockID, removeReason),
 		true, "ok", remoteIP,
 	)
-	item := toBlockItem(existingDoc, nowMs)
+	item := blockManager.toBlockItem(existingDoc, nowMs)
 	return &item, nil
 }
 
@@ -275,10 +275,10 @@ func (blockManager *BlockManager) HandleQueryBlocks(query model.BlockQuery) (*mo
 		if query.OnlyActive && !active {
 			continue
 		}
-		if keyword != "" && !matchBlockKeyword(doc, keyword) {
+		if keyword != "" && !blockManager.matchBlockKeyword(doc, keyword) {
 			continue
 		}
-		matched = append(matched, toBlockItem(doc, nowMs))
+		matched = append(matched, blockManager.toBlockItem(doc, nowMs))
 	}
 
 	total := int64(len(matched))
@@ -329,7 +329,7 @@ func (blockManager *BlockManager) markRecordsSuperseded(
 /*
 功能: matchBlockKeyword 判断封禁记录是否命中关键字筛选
 */
-func matchBlockKeyword(doc *db.DbGmBlock, lowerKeyword string) bool {
+func (blockManager *BlockManager) matchBlockKeyword(doc *db.DbGmBlock, lowerKeyword string) bool {
 	return strings.Contains(strings.ToLower(doc.TargetValue), lowerKeyword) ||
 		strings.Contains(strings.ToLower(doc.Account), lowerKeyword) ||
 		strings.Contains(strings.ToLower(doc.Nickname), lowerKeyword) ||
@@ -340,7 +340,7 @@ func matchBlockKeyword(doc *db.DbGmBlock, lowerKeyword string) bool {
 /*
 功能: toBlockItem 将持久化封禁文档转换为管理后台展示对象
 */
-func toBlockItem(doc *db.DbGmBlock, nowMs int64) model.BlockItem {
+func (blockManager *BlockManager) toBlockItem(doc *db.DbGmBlock, nowMs int64) model.BlockItem {
 	return model.BlockItem{
 		BlockID:      doc.BlockID,
 		TargetType:   doc.TargetType,
