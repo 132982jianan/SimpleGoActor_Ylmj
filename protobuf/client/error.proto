@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package simplegoactor.client;
+
+option go_package = "simplegoactor/server/common/proto/clientpb;clientpb";
+
+// 统一业务错误码（无通用 MsgErrorPush，全部由各 Resp.code 返回）
+enum ErrorCode {
+  ERROR_CODE_OK                  = 0;    // 成功
+  ERROR_CODE_UNKNOWN             = 1;    // 未知内部错误
+  ERROR_CODE_INVALID_PARAM       = 2;    // 参数非法
+  ERROR_CODE_NOT_LOGGED_IN       = 3;    // 未完成登录
+  ERROR_CODE_SERVICE_UNAVAILABLE = 4;    // 远端服务暂不可用
+  ERROR_CODE_CONFIG_NOT_FOUND    = 5;    // 策划配置项不存在
+
+  // ==================== 账号、登录与创角（100 - 199） ====================
+  LOGIN_INVALID_ACCOUNT          = 101;  // 账号名或登录类型不合法
+  LOGIN_TOKEN_INVALID            = 102;  // Portal 签发的登录票据无效或已过期
+  LOGIN_ACCOUNT_BLOCKED          = 103;  // 账号或设备已被封禁
+  LOGIN_ALREADY_ONLINE           = 104;  // 当前会话已登录角色
+  LOGIN_NEED_CREATE_ROLE         = 105;  // 账号尚未创建角色，请先完成创角
+  ROLE_ALREADY_EXISTS            = 106;  // 该账号已创建过角色
+  ROLE_NICKNAME_INVALID          = 107;  // 角色昵称长度不合法或包含非法字符
+
+  // ==================== 大厅、房卡与战绩（200 - 299） ====================
+  LOBBY_GEMS_NOT_ENOUGH          = 201;  // 房卡不足，无法创建房间（兼容原版 2222 提示）
+  LOBBY_ALREADY_IN_ROOM          = 202;  // 当前已在未结束的房间中，无法创建或加入其他房间
+  LOBBY_NOT_IN_ROOM              = 203;  // 当前不在任何房间内
+  LOBBY_ROOM_NOT_FOUND           = 204;  // 房间号不存在或已解散
+  LOBBY_ROOM_FULL                = 205;  // 房间人数已满（4/4）
+  LOBBY_ROOM_CONF_INVALID        = 206;  // 创房玩法规则参数非法
+  LOBBY_HISTORY_NOT_FOUND        = 207;  // 战绩或回放记录不存在
+
+  // ==================== 麻将牌桌与解散（300 - 399） ====================
+  ROOM_GAME_ALREADY_BEGAN        = 301;  // 牌局已经开始，禁止当前操作（如退房/直接解散/增删机器人）
+  ROOM_GAME_NOT_BEGAN            = 302;  // 牌局尚未开始，不能发起投票解散
+  ROOM_NOT_CREATOR               = 303;  // 仅房主可执行该操作（如未开局解散或增删机器人）
+  ROOM_CREATOR_MUST_DISMISS      = 304;  // 房主在未开局时不可直接退房，请使用解散房间
+  ROOM_STATE_INVALID             = 305;  // 当前牌桌阶段不允许执行该操作
+  ROOM_NOT_YOUR_TURN             = 306;  // 当前未轮到你出牌
+  ROOM_INVALID_TILE              = 307;  // 指定的麻将牌不在手牌中或不合法
+  ROOM_HUAN_PAI_INVALID          = 308;  // 换三张必须选择 3 张同花色手牌且不可重复提交
+  ROOM_DING_QUE_INVALID          = 309;  // 定缺花色非法或已定缺
+  ROOM_MUST_DISCARD_QUE_FIRST    = 310;  // 手中仍有定缺花色牌，必须优先打出缺门牌
+  ROOM_ACTION_NOT_AVAILABLE      = 311;  // 当前无可执行的碰/杠/胡/过操作
+  ROOM_DISSOLVE_ALREADY_ACTIVE   = 312;  // 房间正在进行解散投票，请勿重复发起
+  ROOM_DISSOLVE_NOT_ACTIVE       = 313;  // 当前没有进行中的解散投票
+  ROOM_BOT_DISABLED              = 314;  // 服务器未开启调试 AI 机器人补位功能
+  ROOM_BOT_NOT_FOUND             = 315;  // 房间内没有可移除的 AI 机器人
+
+  // ==================== 房内聊天与语音（400 - 499） ====================
+  CHAT_CONTENT_INVALID           = 401;  // 聊天文本为空或超出长度限制
+  CHAT_QUICK_ID_INVALID          = 402;  // 快捷短语编号非法
+  CHAT_EMOJI_ID_INVALID          = 403;  // 表情编号非法
+  CHAT_VOICE_INVALID             = 404;  // 语音数据为空、超时长或超出体积上限
+}

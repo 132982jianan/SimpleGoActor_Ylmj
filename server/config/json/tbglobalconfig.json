@@ -1,0 +1,19 @@
+[
+  {
+    "initCoins": 1000,
+    "initGems": 21,
+    "roomIdLength": 6,
+    "dissolveTimeoutSec": 300,
+    "turnCountdownSec": 15,
+    "historyLimit": 20,
+    "chatMaxContentLen": 128,
+    "voiceMaxDurationSec": 15,
+    "voiceMaxBytes": 131072,
+    "botActionDelayMs": 800,
+    "playerSaveIntervalSec": 180,
+    "loginTokenExpireSec": 120,
+    "wsReadTimeoutSec": 30,
+    "wsWriteTimeoutSec": 20,
+    "rpcCallTimeoutSec": 10
+  }
+]

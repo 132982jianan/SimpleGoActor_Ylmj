@@ -1,0 +1,60 @@
+[
+  {
+    "id": 1,
+    "gameType": 1,
+    "code": "xzdd",
+    "name": "血战到底",
+    "desc": "经典四川血战到底：一家胡牌退出，三家胡牌或牌墙摸空结束，支持换三张、定缺、刮风下雨、查大叫。",
+    "baseScores": [
+      1,
+      2,
+      5
+    ],
+    "maxFans": [
+      3,
+      4,
+      5
+    ],
+    "gameCounts": [
+      4,
+      8
+    ],
+    "gemCosts": [
+      2,
+      3
+    ],
+    "defaultHuanSanZhang": true,
+    "defaultJiangDui": true,
+    "defaultMenQing": true,
+    "defaultTianDiHu": true
+  },
+  {
+    "id": 2,
+    "gameType": 2,
+    "code": "xlch",
+    "name": "血流成河",
+    "desc": "经典四川血流成河：胡牌后不退出继续摸打可多次胡牌，直至牌墙摸空统一结算，刺激连胡翻倍。",
+    "baseScores": [
+      1,
+      2,
+      5
+    ],
+    "maxFans": [
+      3,
+      4,
+      5
+    ],
+    "gameCounts": [
+      4,
+      8
+    ],
+    "gemCosts": [
+      2,
+      3
+    ],
+    "defaultHuanSanZhang": true,
+    "defaultJiangDui": true,
+    "defaultMenQing": true,
+    "defaultTianDiHu": true
+  }
+]

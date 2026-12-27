@@ -1,0 +1,328 @@
+syntax = "proto3";
+
+package simplegoactor.rpc;
+
+option go_package = "simplegoactor/server/common/proto/rpcpb;rpcpb";
+
+// Room 独立麻将房间服对外 gRPC 服务（每 6 位房间号独占一个无锁 RoomActor，跨 Game 节点玩家同桌互联）
+service RoomRpcService {
+  // ==================== 1. 房间生命周期与连接状态 ====================
+  // 在本节点创建房间 RoomActor 并让房主落座 0 号位
+  rpc CreateRoom(RoomCreateAsk) returns (RoomCreateAnswer);
+  // 玩家加入指定房间（支持跨 Game 节点玩家同桌）
+  rpc JoinRoom(RoomJoinAsk) returns (RoomJoinAnswer);
+  // 玩家断线重连恢复房间（更新该玩家最新 game_node_id 并返回全量同步快照）
+  rpc ReconnectPlayer(RoomReconnectAsk) returns (RoomReconnectAnswer);
+  // 未开局非房主离开房间
+  rpc LeaveRoom(RoomLeaveAsk) returns (RoomLeaveAnswer);
+  // 未开局房主直接解散房间
+  rpc DismissRoom(RoomDismissAsk) returns (RoomDismissAnswer);
+  // 通知房间某玩家 WS 断线（广播离线状态，不退房）
+  rpc SetPlayerOffline(RoomSetPlayerOfflineAsk) returns (RoomSetPlayerOfflineAnswer);
+
+  // ==================== 2. 麻将牌桌核心动作（单动作独立接口，严禁聚合 OpType） ====================
+  // 玩家点击准备
+  rpc Ready(RoomReadyAsk) returns (RoomReadyAnswer);
+  // 提交换三张选牌
+  rpc HuanSanZhang(RoomHuanSanZhangAsk) returns (RoomHuanSanZhangAnswer);
+  // 提交定缺花色
+  rpc DingQue(RoomDingQueAsk) returns (RoomDingQueAnswer);
+  // 玩家出牌
+  rpc ChuPai(RoomChuPaiAsk) returns (RoomChuPaiAnswer);
+  // 玩家碰牌
+  rpc Peng(RoomPengAsk) returns (RoomPengAnswer);
+  // 玩家杠牌
+  rpc Gang(RoomGangAsk) returns (RoomGangAnswer);
+  // 玩家胡牌
+  rpc Hu(RoomHuAsk) returns (RoomHuAnswer);
+  // 玩家过牌
+  rpc Guo(RoomGuoAsk) returns (RoomGuoAnswer);
+
+  // ==================== 3. 中途投票解散与调试 AI 机器人 ====================
+  // 发起中途投票解散
+  rpc DissolveStart(RoomDissolveStartAsk) returns (RoomDissolveStartAnswer);
+  // 投票解散表态（同意/拒绝）
+  rpc DissolveVote(RoomDissolveVoteAsk) returns (RoomDissolveVoteAnswer);
+  // 房主添加调试 AI 机器人
+  rpc AddBot(RoomAddBotAsk) returns (RoomAddBotAnswer);
+  // 房主移除调试 AI 机器人
+  rpc RemoveBot(RoomRemoveBotAsk) returns (RoomRemoveBotAnswer);
+
+  // ==================== 4. 房内聊天与语音 ====================
+  // 发送自由文字聊天
+  rpc SendChat(RoomSendChatAsk) returns (RoomSendChatAnswer);
+  // 发送快捷短语聊天
+  rpc SendQuickChat(RoomSendQuickChatAsk) returns (RoomSendQuickChatAnswer);
+  // 发送表情包
+  rpc SendEmoji(RoomSendEmojiAsk) returns (RoomSendEmojiAnswer);
+  // 发送 Web 语音消息
+  rpc SendVoice(RoomSendVoiceAsk) returns (RoomSendVoiceAnswer);
+
+  // ==================== 5. Insight 运维监控与强解 ====================
+  // 管理员强制解散指定房间（未开局退卡，已开局按强制结束结算归档）
+  rpc ForceDissolveRoom(RoomForceDissolveAsk) returns (RoomForceDissolveAnswer);
+  // 查询单个房间的实时牌桌快照（供 Insight 运维后台查看）
+  rpc GetRoomSnapshot(RoomGetSnapshotAsk) returns (RoomGetSnapshotAnswer);
+}
+
+// 玩家入座携带的基础身份信息
+message RoomPlayerMeta {
+  int64  playerId   = 1;  // 玩家 ID
+  string nickname   = 2;  // 玩家昵称
+  int32  sex        = 3;  // 性别
+  string headImgUrl = 4;  // 头像 URL
+  string clientIp   = 5;  // 客户端 IP
+  int32  gameNodeId = 6;  // 玩家当前连接的 Game 节点 ID（Room 回推消息目标）
+}
+
+// 创建房间请求
+message RoomCreateAsk {
+  string         roomId   = 1;  // Center 分配的 6 位房间号
+  string         roomUuid = 2;  // Center 分配的房间 UUID
+  bytes          confRaw  = 3;  // 序列化 clientpb.RoomConf
+  int64          costGems = 4;  // 房主已预扣的房卡数（未开局解散退还用）
+  RoomPlayerMeta creator  = 5;  // 房主身份信息
+}
+message RoomCreateAnswer {
+  int32 errorCode       = 1;  // clientpb.ErrorCode
+  bytes roomSnapshotRaw = 2;  // 序列化 clientpb.RoomSnapshot
+}
+
+// 加入房间请求
+message RoomJoinAsk {
+  string         roomId = 1;  // 6 位房间号
+  RoomPlayerMeta player = 2;  // 加入者身份信息
+}
+message RoomJoinAnswer {
+  int32 errorCode       = 1;  // clientpb.ErrorCode
+  bytes roomSnapshotRaw = 2;  // 序列化 clientpb.RoomSnapshot
+}
+
+// 断线重连恢复房间请求
+message RoomReconnectAsk {
+  string         roomId = 1;  // 6 位房间号
+  RoomPlayerMeta player = 2;  // 重连玩家最新身份与最新 game_node_id
+}
+message RoomReconnectAnswer {
+  int32 errorCode       = 1;  // clientpb.ErrorCode
+  bytes roomSnapshotRaw = 2;  // 序列化 clientpb.RoomSnapshot
+  bytes gameSyncRaw     = 3;  // 序列化 clientpb.RoomGameSyncPush（若牌局已开局则非空）
+}
+
+// 未开局离房请求
+message RoomLeaveAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 玩家 ID
+}
+message RoomLeaveAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 未开局房主解散请求
+message RoomDismissAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 房主玩家 ID
+}
+message RoomDismissAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 通知房间玩家离线请求
+message RoomSetPlayerOfflineAsk {
+  string roomId     = 1;  // 6 位房间号
+  int64  playerId   = 2;  // 玩家 ID
+  int32  gameNodeId = 3;  // 断开连接的旧 Game 节点 ID（防新重连被旧断线覆盖）
+}
+message RoomSetPlayerOfflineAnswer {
+  bool ok = 1;  // 是否处理成功
+}
+
+// 准备请求
+message RoomReadyAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 玩家 ID
+}
+message RoomReadyAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 换三张请求
+message RoomHuanSanZhangAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 玩家 ID
+  int32  tile1    = 3;  // 第 1 张牌
+  int32  tile2    = 4;  // 第 2 张牌
+  int32  tile3    = 5;  // 第 3 张牌
+}
+message RoomHuanSanZhangAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 定缺请求
+message RoomDingQueAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 玩家 ID
+  int32  suit     = 3;  // clientpb.TileSuit
+}
+message RoomDingQueAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 出牌请求
+message RoomChuPaiAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 玩家 ID
+  int32  tile     = 3;  // 打出的牌 ID
+}
+message RoomChuPaiAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 碰牌请求
+message RoomPengAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 玩家 ID
+}
+message RoomPengAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 杠牌请求
+message RoomGangAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 玩家 ID
+  int32  tile     = 3;  // 要杠的牌 ID
+}
+message RoomGangAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 胡牌请求
+message RoomHuAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 玩家 ID
+}
+message RoomHuAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 过牌请求
+message RoomGuoAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 玩家 ID
+}
+message RoomGuoAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 发起投票解散请求
+message RoomDissolveStartAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 发起者 ID
+}
+message RoomDissolveStartAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 投票解散表态请求
+message RoomDissolveVoteAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 表态玩家 ID
+  bool   agree    = 3;  // true=同意, false=拒绝
+}
+message RoomDissolveVoteAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 添加机器人请求
+message RoomAddBotAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 操作房主 ID
+  bool   fillAll  = 3;  // 是否一键补满
+}
+message RoomAddBotAnswer {
+  int32 errorCode  = 1;  // clientpb.ErrorCode
+  int32 addedCount = 2;  // 新增机器人数
+}
+
+// 移除机器人请求
+message RoomRemoveBotAsk {
+  string roomId    = 1;  // 6 位房间号
+  int64  playerId  = 2;  // 操作房主 ID
+  bool   removeAll = 3;  // 是否清空全部机器人
+  int32  seatIndex = 4;  // 指定座位（-1 自动）
+}
+message RoomRemoveBotAnswer {
+  int32 errorCode    = 1;  // clientpb.ErrorCode
+  int32 removedCount = 2;  // 移除机器人数
+}
+
+// 文字聊天请求
+message RoomSendChatAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 发送者 ID
+  string content  = 3;  // 聊天文本
+}
+message RoomSendChatAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 快捷短语请求
+message RoomSendQuickChatAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 发送者 ID
+  int32  chatId   = 3;  // 快捷语 ID
+}
+message RoomSendQuickChatAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// 表情包请求
+message RoomSendEmojiAsk {
+  string roomId   = 1;  // 6 位房间号
+  int64  playerId = 2;  // 发送者 ID
+  int32  emojiId  = 3;  // 表情 ID
+}
+message RoomSendEmojiAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// Web 语音消息请求
+message RoomSendVoiceAsk {
+  string roomId     = 1;  // 6 位房间号
+  int64  playerId   = 2;  // 发送者 ID
+  string mimeType   = 3;  // 音频 MIME 类型
+  bytes  audioData  = 4;  // 音频载荷
+  int32  durationMs = 5;  // 时长（毫秒）
+}
+message RoomSendVoiceAnswer {
+  int32 errorCode = 1;  // clientpb.ErrorCode
+}
+
+// Insight 管理员强解房间请求
+message RoomForceDissolveAsk {
+  string roomId   = 1;  // 6 位房间号
+  string operator = 2;  // 管理员账号
+  string reason   = 3;  // 强解原因
+}
+message RoomForceDissolveAnswer {
+  bool   ok      = 1;  // 是否强解成功
+  string message = 2;  // 反馈说明
+}
+
+// Insight 查询单个房间实时牌桌详情请求
+message RoomGetSnapshotAsk {
+  string roomId = 1;  // 6 位房间号
+}
+message RoomGetSnapshotAnswer {
+  bool   found           = 1;   // 是否存在
+  string roomId          = 2;   // 6 位房间号
+  string roomUuid        = 3;   // 房间 UUID
+  int32  gameType        = 4;   // 玩法类型
+  int32  phase           = 5;   // 当前阶段
+  int32  numOfGames      = 6;   // 已开局数
+  int32  maxGames        = 7;   // 总局数
+  int32  remainMjCount   = 8;   // 剩余牌张数
+  int64  createTime      = 9;   // 创建时间戳（秒）
+  bytes  roomSnapshotRaw = 10;  // 序列化 clientpb.RoomSnapshot
+}

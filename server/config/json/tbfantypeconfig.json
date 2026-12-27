@@ -1,0 +1,146 @@
+[
+  {
+    "fanId": 1,
+    "code": "normal",
+    "name": "平胡",
+    "extraFan": 0,
+    "category": "pattern",
+    "desc": "标准 3N+2 顺子刻子平胡（0番起）"
+  },
+  {
+    "fanId": 2,
+    "code": "duidui",
+    "name": "对对胡",
+    "extraFan": 1,
+    "category": "pattern",
+    "desc": "四组刻子加一对将牌（1番）"
+  },
+  {
+    "fanId": 3,
+    "code": "7pairs",
+    "name": "七对",
+    "extraFan": 2,
+    "category": "pattern",
+    "desc": "七组对子无碰杠（2番）"
+  },
+  {
+    "fanId": 4,
+    "code": "l7pairs",
+    "name": "龙七对",
+    "extraFan": 3,
+    "category": "pattern",
+    "desc": "七对且含至少一组四张相同牌（开启将对选项时）"
+  },
+  {
+    "fanId": 5,
+    "code": "jiangdui",
+    "name": "将对",
+    "extraFan": 3,
+    "category": "pattern",
+    "desc": "全由 2/5/8 组成的对对胡（对对胡+2番）"
+  },
+  {
+    "fanId": 6,
+    "code": "j7pairs",
+    "name": "将七对",
+    "extraFan": 4,
+    "category": "pattern",
+    "desc": "全由 2/5/8 组成的龙七对（七对+2番）"
+  },
+  {
+    "fanId": 11,
+    "code": "qingyise",
+    "name": "清一色",
+    "extraFan": 2,
+    "category": "bonus",
+    "desc": "全部手牌与碰杠牌均为同一花色（+2番）"
+  },
+  {
+    "fanId": 12,
+    "code": "gen",
+    "name": "根",
+    "extraFan": 1,
+    "category": "bonus",
+    "desc": "每有一组明杠/暗杠/弯杠或手握4张同牌（+1番/根）"
+  },
+  {
+    "fanId": 13,
+    "code": "jingouhu",
+    "name": "金钩胡",
+    "extraFan": 1,
+    "category": "bonus",
+    "desc": "碰杠后手牌仅剩单张单钓胡牌（+1番）"
+  },
+  {
+    "fanId": 14,
+    "code": "haidihu",
+    "name": "海底捞月",
+    "extraFan": 1,
+    "category": "bonus",
+    "desc": "摸到牌墙最后一张牌胡牌（+1番）"
+  },
+  {
+    "fanId": 15,
+    "code": "menqing",
+    "name": "门清",
+    "extraFan": 1,
+    "category": "bonus",
+    "desc": "无碰牌、无点杠与弯杠（+1番）"
+  },
+  {
+    "fanId": 16,
+    "code": "zhongzhang",
+    "name": "中张",
+    "extraFan": 1,
+    "category": "bonus",
+    "desc": "全副牌不含 1 与 9 幺九牌（+1番）"
+  },
+  {
+    "fanId": 17,
+    "code": "ganghua",
+    "name": "杠上花",
+    "extraFan": 1,
+    "category": "bonus",
+    "desc": "杠后补牌直接自摸胡牌（+1番）"
+  },
+  {
+    "fanId": 18,
+    "code": "gangpao",
+    "name": "杠上炮",
+    "extraFan": 1,
+    "category": "bonus",
+    "desc": "杠后补牌打出的牌被他家接炮（+1番）"
+  },
+  {
+    "fanId": 19,
+    "code": "qiangganghu",
+    "name": "抢杠胡",
+    "extraFan": 1,
+    "category": "bonus",
+    "desc": "抢胡他家弯杠的那张牌（+1番）"
+  },
+  {
+    "fanId": 20,
+    "code": "tianhu",
+    "name": "天胡",
+    "extraFan": 3,
+    "category": "bonus",
+    "desc": "庄家起手未出牌直接胡牌（+3番）"
+  },
+  {
+    "fanId": 21,
+    "code": "dihu",
+    "name": "地胡",
+    "extraFan": 2,
+    "category": "bonus",
+    "desc": "闲家首轮尚未摸打即胡庄家首牌（+2番）"
+  },
+  {
+    "fanId": 22,
+    "code": "zimo_fan",
+    "name": "自摸加番",
+    "extraFan": 1,
+    "category": "bonus",
+    "desc": "自摸加番规则下自摸额外加 1 番"
+  }
+]

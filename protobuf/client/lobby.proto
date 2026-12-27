@@ -1,0 +1,136 @@
+syntax = "proto3";
+
+package simplegoactor.client;
+
+option go_package = "simplegoactor/server/common/proto/clientpb;clientpb";
+
+import "client/common.proto";
+import "client/error.proto";
+
+// ==================== 大厅余额与实时变动 ====================
+
+// 刷新玩家金币与房卡余额请求（对应原版 /get_user_status）
+message GetPlayerStatusReq {
+}
+message GetPlayerStatusResp {
+  ErrorCode code         = 1;  // 错误码
+  int64     coins        = 2;  // 当前金币数
+  int64     gems         = 3;  // 当前房卡数
+  string    activeRoomId = 4;  // 当前所处活跃房间号（空表示在大厅）
+}
+
+// 玩家金币/房卡实时变动推送（Insight 后台充房卡、创房预扣、未开局解散退卡时主动下发）
+message PlayerCurrencyPush {
+  int64  coins     = 1;  // 变动后最新金币数
+  int64  gems      = 2;  // 变动后最新房卡数
+  int64  gemsDelta = 3;  // 本次房卡变动增量（正数充值/退还，负数扣减）
+  string reason    = 4;  // 变动说明
+}
+
+// ==================== 创房、进房与断线重连 ====================
+
+// 创建私人麻将房间请求（对应原版 /create_private_room）
+message CreateRoomReq {
+  RoomConf conf = 1;  // 玩家选择的玩法规则配置
+}
+message CreateRoomResp {
+  ErrorCode    code     = 1;  // 错误码（房卡不足返回 LOBBY_GEMS_NOT_ENOUGH）
+  RoomSnapshot room     = 2;  // 创建成功后的房间基础快照（房主已自动入座 0 号位）
+  int64        leftGems = 3;  // 预扣房卡后的剩余房卡数
+}
+
+// 输入 6 位房间号加入房间请求（对应原版 /enter_private_room）
+message EnterRoomReq {
+  string roomId = 1;  // 6 位数字房间号
+}
+message EnterRoomResp {
+  ErrorCode    code = 1;  // 错误码
+  RoomSnapshot room = 2;  // 房间基础快照
+}
+
+// 断线重连恢复未结束房间请求（登录后若 active_room_id 非空自动调用）
+message ReconnectRoomReq {
+  string roomId = 1;  // 未结束的 6 位数字房间号
+}
+message ReconnectRoomResp {
+  ErrorCode    code = 1;  // 错误码
+  RoomSnapshot room = 2;  // 房间最新基础快照（牌局运行态紧随由 RoomGameSyncPush 推送）
+}
+
+// ==================== 历史战绩与录像回放 ====================
+
+// 查询玩家最近大局战绩列表请求（对应原版 /get_history_list，最多 20 场）
+message GetHistoryListReq {
+}
+message GetHistoryListResp {
+  ErrorCode                   code    = 1;  // 错误码
+  repeated RoomHistorySummary history = 2;  // 大局战绩摘要列表（最新在前）
+}
+
+// 查询指定房间内各小局战绩列表请求（对应原版 /get_games_of_room）
+message GetRoomGamesReq {
+  string roomUuid = 1;  // 房间全局唯一 UUID
+}
+message GetRoomGamesResp {
+  ErrorCode                code  = 1;  // 错误码
+  repeated RoomGameSummary games = 2;  // 各小局战绩列表（按 game_index 升序）
+}
+
+// 查询指定小局完整录像回放数据请求（对应原版 /get_detail_of_game）
+message GetGameReplayReq {
+  string roomUuid  = 1;  // 房间全局唯一 UUID
+  int32  gameIndex = 2;  // 小局编号（1 起）
+}
+message GetGameReplayResp {
+  ErrorCode        code   = 1;  // 错误码
+  GameReplayDetail detail = 2;  // 回放起手快照与完整动作序列
+}
+
+////////// 战绩与回放数据结构 //////////
+
+// 大局战绩中单个座位摘要
+message RoomHistorySeat {
+  int64  playerId = 1;  // 玩家 ID
+  string nickname = 2;  // 玩家昵称
+  int32  score    = 3;  // 大局累计得分
+  bool   isBot    = 4;  // 是否为机器人
+}
+
+// 单场大局战绩摘要
+message RoomHistorySummary {
+  string                   roomUuid   = 1;  // 房间 UUID
+  string                   roomId     = 2;  // 6 位房间号
+  GameType                 gameType   = 3;  // 玩法类型（血战/血流）
+  int32                    totalGames = 4;  // 实际完成局数
+  int64                    createTime = 5;  // 房间创建时间戳（秒）
+  repeated RoomHistorySeat seats      = 6;  // 4 座位最终得分
+}
+
+// 单个小局战绩概要
+message RoomGameSummary {
+  int32          gameIndex  = 1;  // 第几小局（1 起）
+  int64          createTime = 2;  // 本局开始时间戳（秒）
+  repeated int32 scores     = 3;  // 本局 4 座位各自输赢分（长度 4）
+}
+
+// 单座位起手牌快照（回放初始盘面）
+message ReplaySeatHolds {
+  repeated int32 holds = 1;  // 该座位发牌后初始手牌列表（庄家 14 张，闲家 13 张）
+}
+
+// 小局回放基础盘面信息
+message ReplayBaseInfo {
+  GameType                 gameType      = 1;  // 玩法类型
+  int32                    buttonSeat    = 2;  // 本局庄家座位号（0..3）
+  HuanPaiMethod            huanPaiMethod = 3;  // 换三张方向（HUAN_PAI_NONE 表示未开启换三张）
+  repeated TileSuit        dingQueSuits  = 4;  // 4 家定缺花色（长度 4）
+  repeated ReplaySeatHolds seatHolds     = 5;  // 4 家起手牌（换牌完成后的行牌起手，长度 4）
+}
+
+// 单局完整录像回放详情
+message GameReplayDetail {
+  string         roomUuid      = 1;  // 房间 UUID
+  int32          gameIndex     = 2;  // 小局编号
+  ReplayBaseInfo baseInfo      = 3;  // 回放基础盘面
+  repeated int32 actionRecords = 4;  // 紧凑三元组动作流 [seat_index, ReplayActionType, tile, ...]
+}

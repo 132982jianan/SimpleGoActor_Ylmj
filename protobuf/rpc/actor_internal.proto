@@ -1,0 +1,255 @@
+syntax = "proto3";
+
+package simplegoactor.rpc;
+
+option go_package = "simplegoactor/server/common/proto/rpcpb;rpcpb";
+
+// 本文件定义各节点内部 Actor 邮箱消息对（严禁 OpType 聚合，每个操作独立 Ask/Answer）
+
+// ==================== 1. Game SessionActor 内部消息 ====================
+
+// 客户端 WebSocket 建连初始化会话
+message SessionConnectedAsk {
+  int64  sessionId  = 1;  // 会话唯一 ID
+  string remoteAddr = 2;  // 客户端 IP 地址
+}
+message SessionConnectedAnswer {
+  bool ok = 1;  // 是否成功
+}
+
+// 会话收到客户端上行解密帧并按登录态路由分发
+message SessionRecvClientMsgAsk {
+  int32 msgId = 1;  // clientpb.MsgId
+  int32 seq   = 2;  // 请求序号
+  bytes body  = 3;  // 消息体字节
+}
+message SessionRecvClientMsgAnswer {
+  bool ok = 1;  // 是否受理
+}
+
+// 向客户端 WebSocket 连接加密发送下行协议帧
+message SessionSendMsgAsk {
+  int32 msgId = 1;  // clientpb.MsgId
+  int32 seq   = 2;  // 请求序号（推送为 0）
+  bytes body  = 3;  // 序列化字节
+}
+message SessionSendMsgAnswer {
+  bool ok = 1;  // 是否发送成功
+}
+
+// 客户端 WebSocket 断连清理会话并通知账号/玩家离线
+message SessionDisconnectedAsk {
+  string reason = 1;  // 断开原因
+}
+message SessionDisconnectedAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// 顶号互踢或管理踢人后下发登出原因并强制关闭连接
+message SessionForceCloseAsk {
+  int32  logoutReason = 1;  // clientpb.LogoutReason
+  string message      = 2;  // 提示说明
+}
+message SessionForceCloseAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// 会话心跳超时周期巡检
+message SessionHeartbeatTickAsk {
+}
+message SessionHeartbeatTickAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// 优雅停服关闭 SessionActor
+message SessionShutdownAsk {
+}
+message SessionShutdownAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// ==================== 2. Game AccountActor 内部消息 ====================
+
+// 账号串行鉴权、跨 Game 顶号互踢与加载角色（LoginType + LoginName + Token）
+message AccountLoginInternalAsk {
+  int64  sessionId = 1;  // 请求会话 ID
+  int32  loginType = 2;  // clientpb.LoginType
+  string loginName = 3;  // 登录账号名（Wx 为 OpenID）
+  string token     = 4;  // Portal 签发短期票据
+  string clientIp  = 5;  // 客户端 IP
+}
+message AccountLoginInternalAnswer {
+  bool   ok             = 1;  // 是否成功
+  int32  code           = 2;  // clientpb.ErrorCode
+  bool   needCreateRole = 3;  // true=尚未创角
+  int64  playerId       = 4;  // 玩家 ID（未创角为 0）
+  string accountKey     = 5;  // 全局账号键
+  bytes  briefRaw       = 6;  // 序列化 clientpb.PlayerBrief
+  string activeRoomId   = 7;  // 活跃房间号（若在未结束房间中）
+}
+
+// 首次登录在账号下创建唯一角色
+message AccountCreateRoleInternalAsk {
+  int64  sessionId  = 1;  // 会话 ID
+  string accountKey = 2;  // 已认证账号键
+  string nickname   = 3;  // 角色昵称
+  int32  sex        = 4;  // 性别
+  string clientIp   = 5;  // 客户端 IP
+}
+message AccountCreateRoleInternalAnswer {
+  bool  ok       = 1;  // 是否成功
+  int32 code     = 2;  // clientpb.ErrorCode
+  int64 playerId = 3;  // 新角色 ID
+  bytes briefRaw = 4;  // 序列化 clientpb.PlayerBrief
+}
+
+// 跨 Game 节点顶号或管理踢下线驱逐旧会话
+message AccountKickInternalAsk {
+  int64  targetSessionId = 1;  // 目标旧会话 ID（0 表示驱逐当前会话）
+  int32  logoutReason    = 2;  // clientpb.LogoutReason
+  string message         = 3;  // 提示文案
+}
+message AccountKickInternalAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// 会话断开时同步通知账号解绑会话并触发玩家离线
+message AccountSessionClosedAsk {
+  int64 sessionId = 1;  // 断开的会话 ID
+}
+message AccountSessionClosedAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// 优雅停服关闭 AccountActor
+message AccountShutdownAsk {
+}
+message AccountShutdownAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// ==================== 3. Game PlayerActor 内部消息 ====================
+
+// 玩家上线加载主档并校验当前活跃房间状态
+message PlayerOnlineAsk {
+  int64  sessionId  = 1;  // 绑定会话 ID
+  string accountKey = 2;  // 账号键
+  string clientIp   = 3;  // 客户端 IP
+}
+message PlayerOnlineAnswer {
+  bool   ok           = 1;  // 是否成功
+  int32  code         = 2;  // clientpb.ErrorCode
+  bytes  briefRaw     = 3;  // 序列化 clientpb.PlayerBrief
+  string activeRoomId = 4;  // 有效未结束房间号
+}
+
+// 玩家离线刷盘并异步通知所在房间标记离线
+message PlayerOfflineAsk {
+  int64 sessionId = 1;  // 离线会话 ID（幂等防误触新连接）
+}
+message PlayerOfflineAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// 玩家周期脏数据自动落盘 Tick
+message PlayerFlushTickAsk {
+}
+message PlayerFlushTickAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// 转发客户端业务请求至 PlayerActor 串行处理
+message PlayerClientRequestAsk {
+  int64 sessionId = 1;  // 来源会话 ID
+  int32 msgId     = 2;  // clientpb.MsgId
+  int32 seq       = 3;  // 请求序号
+  bytes body      = 4;  // 请求体序列化字节
+}
+message PlayerClientRequestAnswer {
+  bool ok = 1;  // 是否已处理
+}
+
+// 向玩家当前绑定的在线会话转发下行推送消息
+message PlayerPushClientMsgAsk {
+  int32 msgId = 1;  // clientpb.MsgId
+  bytes body  = 2;  // 推送体序列化字节
+}
+message PlayerPushClientMsgAnswer {
+  bool pushed = 1;  // 是否在线并推送成功
+}
+
+// 房间结束/退房后回调清理玩家房号、追加战绩并退还预扣房卡
+message PlayerRoomEndedAsk {
+  string roomId            = 1;  // 结束的房间号
+  int64  refundGems        = 2;  // 退还房卡数
+  string refundReason      = 3;  // 退卡原因
+  bytes  historySummaryRaw = 4;  // 序列化 clientpb.RoomHistorySummary
+}
+message PlayerRoomEndedAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// Insight 后台增减在线玩家房卡/金币
+message PlayerModifyCurrencyAsk {
+  int64  gemsDelta  = 1;  // 房卡增量
+  int64  coinsDelta = 2;  // 金币增量
+  string operator   = 3;  // 管理员账号
+  string reason     = 4;  // 原因
+}
+message PlayerModifyCurrencyAnswer {
+  bool   ok       = 1;  // 是否成功
+  string message  = 2;  // 反馈说明
+  int64  newGems  = 3;  // 最新房卡
+  int64  newCoins = 4;  // 最新金币
+}
+
+// 查询在线玩家实时内存摘要
+message PlayerGetSummaryAsk {
+}
+message PlayerGetSummaryAnswer {
+  bool   ok            = 1;   // 是否加载成功
+  int64  playerId      = 2;   // 玩家 ID
+  string accountKey    = 3;   // 账号键
+  string nickname      = 4;   // 昵称
+  int32  sex           = 5;   // 性别
+  int64  coins         = 6;   // 金币
+  int64  gems          = 7;   // 房卡
+  string currentRoomId = 8;   // 当前房号
+  bool   online        = 9;   // 是否在线
+  int64  updatedAt     = 10;  // 更新时间戳
+}
+
+// 优雅停服强制刷盘并退出 PlayerActor
+message PlayerShutdownAsk {
+}
+message PlayerShutdownAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// ==================== 4. Room RoomActor 内部消息 ====================
+// 注：RoomActor 的大部分业务请求直接复用 room_rpc.proto 中定义的 Room*Ask / Room*Answer，
+// 以下补充仅存在于 Room 节点内部的定时器与生命周期消息。
+
+// RoomActor 1 秒周期驱动 Tick（解散投票超时检测、AI 机器人延迟出牌决策、空房超时回收）
+message RoomTickAsk {
+}
+message RoomTickAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// 优雅停服持久化活跃房间镜像并关闭 RoomActor
+message RoomShutdownAsk {
+}
+message RoomShutdownAnswer {
+  bool ok = 1;  // 是否完成
+}
+
+// ==================== 5. Center Actor 内部生命周期消息 ====================
+// 注：RoomDirectoryActor 与 OnlineRouteActor 的业务请求直接复用 center_rpc.proto 中的 Center*Ask / Center*Answer。
+
+// 中心服 Actor 优雅停服关闭消息
+message CenterActorShutdownAsk {
+}
+message CenterActorShutdownAnswer {
+  bool ok = 1;  // 是否完成
+}
