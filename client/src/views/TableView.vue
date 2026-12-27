@@ -135,9 +135,9 @@
           </div>
           <div class="compass-arrow arr-bottom" :class="{ lit: isTurnRelative('bottom') }">▼</div>
 
-          <!-- 最新刚打出的醒目大牌 -->
-          <div v-if="roomStore.lastChuPai >= 0" class="last-discard-pop">
-            <MahjongTile :tile-id="roomStore.lastChuPai" perspective="my" :scale="0.68" highlight />
+          <!-- 最新刚打出的醒目大牌（按出牌者相对方位弹出） -->
+          <div v-if="roomStore.lastChuPai >= 0" class="last-discard-pop" :class="`pop-${lastDiscardSide}`">
+            <MahjongTile :tile-id="roomStore.lastChuPai" perspective="my" :scale="0.64" highlight />
             <span class="last-discard-who">{{ roomStore.seats[roomStore.lastChuSeat]?.nickname }}</span>
           </div>
         </div>
@@ -347,6 +347,14 @@ const selectedHandIdx = ref(-1);
 const huanSelectedIndices = ref<number[]>([]);
 
 const rel = computed(() => roomStore.seatByRelative);
+
+const lastDiscardSide = computed<'bottom' | 'right' | 'top' | 'left'>(() => {
+  const seat = roomStore.lastChuSeat;
+  if (seat === rel.value.top.seatIndex) return 'top';
+  if (seat === rel.value.left.seatIndex) return 'left';
+  if (seat === rel.value.right.seatIndex) return 'right';
+  return 'bottom';
+});
 
 const ruleSummary = computed(() => {
   const c = roomStore.conf;
@@ -775,53 +783,75 @@ function copyRoomId() {
 /* 中央弃牌区 + 罗盘 */
 .center-arena {
   position: absolute;
-  top: 130px;
+  top: 118px;
   bottom: 158px;
-  left: 230px;
-  right: 230px;
+  left: 195px;
+  right: 195px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 8px;
 }
 
 .river {
   display: flex;
-  flex-wrap: wrap;
   gap: 2px;
+}
+
+/* 对家弃牌河：右→左排列，靠近罗盘的一行在下方，满行向上外扩 */
+.river-top {
+  width: 324px;
+  height: 106px;
+  flex-direction: row-reverse;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-start;
   align-content: flex-start;
 }
 
-.river-top {
-  width: 440px;
-  min-height: 78px;
-  justify-content: center;
-}
-
+/* 己方弃牌河：左→右排列，靠近罗盘的一行在上方，满行向下外扩 */
 .river-bottom {
-  width: 460px;
-  min-height: 82px;
-  justify-content: center;
+  width: 342px;
+  height: 112px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-content: flex-start;
 }
 
 .arena-middle {
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 20px;
 }
 
-.river-left,
+/* 上家（左侧）弃牌河：上→下竖排成列，靠近罗盘的一列在右侧，满列向左外扩 */
+.river-left {
+  width: 340px;
+  height: 196px;
+  flex-direction: column;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-start;
+  align-content: flex-start;
+}
+
+/* 下家（右侧）弃牌河：下→上竖排成列，靠近罗盘的一列在左侧，满列向右外扩 */
 .river-right {
-  width: 240px;
-  min-height: 130px;
-  justify-content: center;
+  width: 340px;
+  height: 196px;
+  flex-direction: column-reverse;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-content: flex-start;
 }
 
 .compass-box {
   position: relative;
   width: 124px;
   height: 124px;
+  flex-shrink: 0;
   border-radius: 18px;
   background: rgba(4, 24, 18, 0.86);
   border: 2px solid rgba(251, 191, 36, 0.55);
@@ -876,16 +906,40 @@ function copyRoomId() {
 
 .last-discard-pop {
   position: absolute;
-  top: -12px;
-  right: -76px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.88);
   padding: 5px 7px;
   border-radius: 10px;
   border: 1px solid #fde047;
-  z-index: 15;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  z-index: 25;
+}
+
+.last-discard-pop.pop-top {
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.last-discard-pop.pop-bottom {
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.last-discard-pop.pop-left {
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.last-discard-pop.pop-right {
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .last-discard-who {

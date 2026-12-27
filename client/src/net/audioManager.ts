@@ -69,26 +69,26 @@ class AudioManager {
   }
 
   /**
-   * 播放打牌语音（映射至原版 nv/ 目录 1~9万=21~29, 1~9筒=1~9, 1~9条=11~19）
+   * 播放打牌语音（映射至原版 nv/ 目录 1~9条=1~9, 1~9万=11~19, 1~9筒=21~29）
    */
   public playTileVoice(tileId: number): void {
-    let voiceNum = 1;
+    let voiceNum = 21;
     if (tileId >= 0 && tileId <= 8) {
-      voiceNum = tileId + 1; // 筒 1~9
+      voiceNum = tileId + 21; // 筒 21~29
     } else if (tileId >= 9 && tileId <= 17) {
-      voiceNum = tileId - 9 + 11; // 条 11~19
+      voiceNum = tileId - 9 + 1; // 条 1~9
     } else if (tileId >= 18 && tileId <= 26) {
-      voiceNum = tileId - 18 + 21; // 万 21~29
+      voiceNum = tileId - 18 + 11; // 万 11~19
     }
     this.playSfx(`nv/${voiceNum}.mp3`);
   }
 
   public playActionVoice(action: 'peng' | 'gang' | 'hu' | 'zimo'): void {
     const map: Record<string, string> = {
-      peng: 'nv/peng1.mp3',
-      gang: 'nv/gang1.mp3',
-      hu: 'nv/hu1.mp3',
-      zimo: 'nv/zimo1.mp3',
+      peng: 'nv/peng.mp3',
+      gang: 'nv/gang.mp3',
+      hu: 'nv/hu.mp3',
+      zimo: 'nv/hu.mp3',
     };
     this.playSfx(map[action] || 'give.mp3');
   }

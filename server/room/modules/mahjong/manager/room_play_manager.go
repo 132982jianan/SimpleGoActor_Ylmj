@@ -584,10 +584,11 @@ func (roomPlayManager *RoomPlayManager) ExecuteGang(roomActor *roomactor.RoomAct
 		SeatIndex: seatIdx,
 	}, define.MahjongSeatNone)
 
-	// 弯杠时检测是否有他家可以抢杠胡
+	// 弯杠时检测是否有他家可以抢杠胡（等待他家表态期间必须暂时收回弯杠者出牌权）
 	if gangType == clientpb.GangType_GANG_TYPE_WAN_GANG {
 		util.ClearAllSeatOptions(game)
 		if roomPlayManager.checkCanQiangGang(room, game, seatIdx, tile) {
+			gs.CanChuPai = false
 			return clientpb.ErrorCode_ERROR_CODE_OK
 		}
 	}
@@ -875,9 +876,25 @@ func (roomPlayManager *RoomPlayManager) ExecuteHu(roomActor *roomactor.RoomActor
 		FromSeat:  fromSeat,
 	}, define.MahjongSeatNone)
 
-	// 4. 若抢杠被胡，需要从弯杠者的手牌移除那张牌
-	if isQiangGang && game.QiangGangCtx != nil {
-		util.RemoveTileFromSeat(game.Seats[game.QiangGangCtx.TurnSeat], huTile)
+	// 4. 若抢杠被胡，仅在首位胡牌者触发时从弯杠者手牌移除该牌并下发权威手牌同步（避免客户端残留手牌导致 12 张卡死）
+	if isQiangGang && game.QiangGangCtx != nil && game.Yipaoduoxiang == 1 {
+		robbedSeatIdx := game.QiangGangCtx.TurnSeat
+		if robbedSeatIdx >= 0 && robbedSeatIdx < 4 {
+			robbedSeat := game.Seats[robbedSeatIdx]
+			robbedSeat.CanChuPai = false
+			util.RemoveTileFromSeat(robbedSeat, huTile)
+			util.CheckCanTingPai(robbedSeat)
+			roomPlayManager.roomPushManager.SendToSeat(room, robbedSeatIdx, clientpb.MsgId_ROOM_HOLDS_PUSH, &clientpb.RoomHoldsPush{
+				Holds: util.CopySortedTiles(robbedSeat.Holds),
+			})
+		}
+	}
+
+	// 血流成河自摸/点杠花移除刚摸牌后下发权威手牌同步（兼容点杠花当点炮时 isZimo=false 场景）
+	if isXlch && isZimo {
+		roomPlayManager.roomPushManager.SendToSeat(room, seatIdx, clientpb.MsgId_ROOM_HOLDS_PUSH, &clientpb.RoomHoldsPush{
+			Holds: util.CopySortedTiles(gs.Holds),
+		})
 	}
 
 	// 5. 若仍有其他玩家也在等待对同一张牌执行胡牌（一炮多响），暂不推进轮次

@@ -157,6 +157,7 @@ export const useRoomStore = defineStore('room', {
     lastChuSeat: -1,
     lastChuPai: -1,
     lastMoPaiTile: -1,
+    pendingHanGangSeat: -1,
     huanPaiMethod: 0,
     huanPaiSuggested: [] as number[],
     huanPaiReceived: [] as number[],
@@ -271,6 +272,7 @@ export const useRoomStore = defineStore('room', {
       this.lastChuSeat = -1;
       this.lastChuPai = -1;
       this.lastMoPaiTile = -1;
+      this.pendingHanGangSeat = -1;
       this.huanPaiMethod = 0;
       this.huanPaiSuggested = [];
       this.huanPaiReceived = [];
@@ -788,6 +790,11 @@ export const useRoomStore = defineStore('room', {
           seat.hued = true;
           seat.isZimo = act === C.ReplayActionType.REPLAY_ACTION_ZI_MO;
           seat.huTiles.push(tile);
+          if (act === C.ReplayActionType.REPLAY_ACTION_HU && pendingChuSeat < 0 && this.turnSeat >= 0 && this.turnSeat !== seatIdx) {
+            // 抢杠胡：从原弯杠者手牌中移除被抢的那张牌
+            removeFirst(nextSeats[this.turnSeat].holds, tile);
+            nextSeats[this.turnSeat].holdsCount = nextSeats[this.turnSeat].holds.length;
+          }
           pendingChuSeat = -1;
           pendingChuTile = -1;
         }
@@ -918,7 +925,9 @@ export const useRoomStore = defineStore('room', {
           const mySeat = this.mySeat;
           mySeat.holds = sortHoldsByQue([...(push.holds || [])], mySeat.dingQueSuit);
           mySeat.holdsCount = mySeat.holds.length;
-          audioManager.playSfx('deal.mp3');
+          if (this.phase !== C.RoomPhase.ROOM_PHASE_PLAYING) {
+            audioManager.playSfx('deal.mp3');
+          }
           break;
         }
         case MsgId.ROOM_HUAN_PAI_START_PUSH: {
@@ -1010,6 +1019,7 @@ export const useRoomStore = defineStore('room', {
           const push = C.RoomChuPaiNotifyPush.decode(body);
           const seatIdx = Number(push.seatIndex ?? -1);
           const tile = Number(push.tile);
+          this.pendingHanGangSeat = -1;
           this.lastChuSeat = seatIdx;
           this.lastChuPai = tile;
           if (seatIdx >= 0 && seatIdx < 4) {
@@ -1068,12 +1078,15 @@ export const useRoomStore = defineStore('room', {
         }
         case MsgId.ROOM_HAN_GANG_NOTIFY_PUSH: {
           const push = C.RoomHanGangNotifyPush.decode(body);
-          const seat = this.seats[Number(push.seatIndex ?? -1)];
+          const hanSeat = Number(push.seatIndex ?? -1);
+          this.pendingHanGangSeat = hanSeat;
+          const seat = this.seats[hanSeat];
           this.showEfxBanner(`${seat?.nickname || ''} 杠!`);
           break;
         }
         case MsgId.ROOM_GANG_NOTIFY_PUSH: {
           const push = C.RoomGangNotifyPush.decode(body);
+          this.pendingHanGangSeat = -1;
           const seatIdx = Number(push.seatIndex ?? -1);
           const tile = Number(push.tile);
           const gangType = Number(push.gangType);
@@ -1122,6 +1135,7 @@ export const useRoomStore = defineStore('room', {
         case MsgId.ROOM_HU_PUSH: {
           const push = C.RoomHuPush.decode(body);
           const seatIdx = Number(push.seatIndex ?? -1);
+          const fromSeatIdx = Number(push.fromSeat ?? -1);
           const tile = Number(push.huTile);
           if (seatIdx >= 0 && seatIdx < 4) {
             const seat = this.seats[seatIdx];
@@ -1133,6 +1147,19 @@ export const useRoomStore = defineStore('room', {
               seat.holdsCount = seat.holds.length;
             }
             this.showEfxBanner(push.isZimo ? `${seat.nickname} 自摸胡牌!` : `${seat.nickname} 胡牌!`);
+          }
+          // 抢杠胡被胡时，立即从弯杠者客户端手牌中摘除该牌并清空待杠标记
+          if (!push.isZimo && fromSeatIdx >= 0 && fromSeatIdx < 4 && fromSeatIdx === this.pendingHanGangSeat) {
+            const robbedSeat = this.seats[fromSeatIdx];
+            if (fromSeatIdx === this.mySeatIndex) {
+              removeFirst(robbedSeat.holds, tile);
+              robbedSeat.holds = sortHoldsByQue(robbedSeat.holds, robbedSeat.dingQueSuit);
+              robbedSeat.holdsCount = robbedSeat.holds.length;
+              this.lastMoPaiTile = -1;
+            } else {
+              robbedSeat.holdsCount = Math.max(0, robbedSeat.holdsCount - 1);
+            }
+            this.pendingHanGangSeat = -1;
           }
           if (!push.isZimo) {
             this.lastChuSeat = -1;
@@ -1194,6 +1221,7 @@ export const useRoomStore = defineStore('room', {
           this.turnSeat = Number(push.turnSeat ?? -1);
           this.lastChuPai = Number(push.lastChuPai ?? -1);
           this.lastChuSeat = Number(push.lastChuSeat ?? -1);
+          this.pendingHanGangSeat = -1;
           this.huanPaiMethod = Number(push.huanPaiMethod || 0);
           for (const st of push.seats || []) {
             const idx = Number(st.seatIndex ?? -1);
