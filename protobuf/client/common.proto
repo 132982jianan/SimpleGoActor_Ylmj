@@ -4,158 +4,156 @@ package simplegoactor.client;
 
 option go_package = "simplegoactor/server/common/proto/clientpb;clientpb";
 
-////////// 公共网络封包与枚举 //////////
-
 // 客户端与服务端统一业务封包（经 RSA/AES 加密帧传输）
 message ClientMsg {
-  int32 msgId = 1;  // 消息ID（对应 enum MsgId）
-  int32 seq   = 2;  // 请求序号（服务端主动推送时为 0）
-  bytes body  = 3;  // 具体消息体 Protobuf 序列化字节
+  int32 msgId = 1; // 消息ID（对应 enum MsgId）
+  int32 seq = 2;   // 请求序号（服务端主动推送时为 0）
+  bytes body = 3;  // 具体消息体 Protobuf 序列化字节
 }
+
+//////////下面是一些结构//////////
 
 // 登录类型枚举（无游客登录：仅账号输入登录 + 微信登录）
 enum LoginType {
-  LOGIN_TYPE_NONE  = 0;  // 未指定
-  LOGIN_TYPE_DEBUG = 1;  // 账号输入登录（直接输入自定义账号名登录）
-  LOGIN_TYPE_WX    = 2;  // 微信 OAuth 登录（LoginName 为微信唯一 OpenID）
+  LOGIN_TYPE_NONE = 0;  // 未指定
+  LOGIN_TYPE_DEBUG = 1; // 账号输入登录（直接输入自定义账号名登录）
+  LOGIN_TYPE_WX = 2;    // 微信 OAuth 登录（LoginName 为微信唯一 OpenID）
 }
 
 // 麻将玩法类型枚举
 enum GameType {
-  GAME_TYPE_NONE = 0;  // 未指定
-  GAME_TYPE_XZDD = 1;  // 血战到底（一家胡牌退出，三家胡或流局结束）
-  GAME_TYPE_XLCH = 2;  // 血流成河（胡牌后继续摸打，直至牌墙摸空结束）
+  GAME_TYPE_NONE = 0; // 未指定
+  GAME_TYPE_XZDD = 1; // 血战到底（一家胡牌退出，三家胡或流局结束）
+  GAME_TYPE_XLCH = 2; // 血流成河（胡牌后继续摸打，直至牌墙摸空结束）
 }
 
 // 麻将牌花色枚举（0 为未定缺默认占位；牌 ID 编码：0~8 筒，9~17 条，18~26 万）
 enum TileSuit {
-  TILE_SUIT_UNSET     = 0;  // 尚未定缺
-  TILE_SUIT_DOT       = 1;  // 筒子（牌 ID 0 ~ 8）
-  TILE_SUIT_BAMBOO    = 2;  // 条子（牌 ID 9 ~ 17）
-  TILE_SUIT_CHARACTER = 3;  // 万字（牌 ID 18 ~ 26）
+  TILE_SUIT_UNSET = 0;     // 尚未定缺
+  TILE_SUIT_DOT = 1;       // 筒子（牌 ID 0 ~ 8）
+  TILE_SUIT_BAMBOO = 2;    // 条子（牌 ID 9 ~ 17）
+  TILE_SUIT_CHARACTER = 3; // 万字（牌 ID 18 ~ 26）
 }
 
 // 换三张交换方向枚举
 enum HuanPaiMethod {
-  HUAN_PAI_NONE     = 0;  // 未发生换三张
-  HUAN_PAI_OPPOSITE = 1;  // 换对家牌
-  HUAN_PAI_NEXT     = 2;  // 换下家牌（顺时针）
-  HUAN_PAI_PREV     = 3;  // 换上家牌（逆时针）
+  HUAN_PAI_NONE = 0;     // 未发生换三张
+  HUAN_PAI_OPPOSITE = 1; // 换对家牌
+  HUAN_PAI_NEXT = 2;     // 换下家牌（顺时针）
+  HUAN_PAI_PREV = 3;     // 换上家牌（逆时针）
 }
 
 // 杠牌类型枚举
 enum GangType {
-  GANG_TYPE_NONE      = 0;  // 未指定
-  GANG_TYPE_AN_GANG   = 1;  // 暗杠（手握 4 张自杠）
-  GANG_TYPE_DIAN_GANG = 2;  // 点杠/直杠（手握 3 张杠他家出牌）
-  GANG_TYPE_WAN_GANG  = 3;  // 弯杠/巴杠（已碰 3 张再自摸第 4 张）
+  GANG_TYPE_NONE = 0;      // 未指定
+  GANG_TYPE_AN_GANG = 1;   // 暗杠（手握 4 张自杠）
+  GANG_TYPE_DIAN_GANG = 2; // 点杠/直杠（手握 3 张杠他家出牌）
+  GANG_TYPE_WAN_GANG = 3;  // 弯杠/巴杠（已碰 3 张再自摸第 4 张）
 }
 
-// 胡牌基础牌型枚举（修复原版 l7pairs / j7paris 拼写与赋值缺陷）
+// 胡牌基础牌型枚举
 enum HuPattern {
-  HU_PATTERN_NONE         = 0;  // 未胡牌
-  HU_PATTERN_NORMAL       = 1;  // 平胡（0 番）
-  HU_PATTERN_DUIDUI       = 2;  // 对对胡（1 番）
-  HU_PATTERN_SEVEN_PAIRS  = 3;  // 七对（2 番）
-  HU_PATTERN_LONG_7PAIRS  = 4;  // 龙七对（七对带根，开启将对选项时）
-  HU_PATTERN_JIANG_DUI    = 5;  // 将对（全 2/5/8 对对胡，+2 番）
-  HU_PATTERN_JIANG_7PAIRS = 6;  // 将七对（全 2/5/8 龙七对，+2 番）
+  HU_PATTERN_NONE = 0;         // 未胡牌
+  HU_PATTERN_NORMAL = 1;       // 平胡（0 番）
+  HU_PATTERN_DUIDUI = 2;       // 对对胡（1 番）
+  HU_PATTERN_SEVEN_PAIRS = 3;  // 七对（2 番）
+  HU_PATTERN_LONG_7PAIRS = 4;  // 龙七对（七对带根，开启将对选项时）
+  HU_PATTERN_JIANG_DUI = 5;    // 将对（全 2/5/8 对对胡，+2 番）
+  HU_PATTERN_JIANG_7PAIRS = 6; // 将七对（全 2/5/8 龙七对，+2 番）
 }
 
 // 结算动作分类枚举（小局明细与战绩展示用）
 enum RoundActionType {
-  ROUND_ACTION_NONE           = 0;   // 未指定
-  ROUND_ACTION_AN_GANG        = 1;   // 暗杠（下雨）
-  ROUND_ACTION_DIAN_GANG      = 2;   // 点杠（刮风）
-  ROUND_ACTION_WAN_GANG       = 3;   // 弯杠（刮风）
-  ROUND_ACTION_FANG_GANG      = 4;   // 放杠
-  ROUND_ACTION_BEI_GANG       = 5;   // 被杠
-  ROUND_ACTION_ZHUAN_YU       = 6;   // 呼叫转移（转雨）
-  ROUND_ACTION_ZI_MO          = 7;   // 自摸
-  ROUND_ACTION_JIE_PAO        = 8;   // 接炮胡
-  ROUND_ACTION_DIAN_PAO       = 9;   // 点炮
-  ROUND_ACTION_GANG_HUA       = 10;  // 杠上花
-  ROUND_ACTION_DIAN_GANG_HUA  = 11;  // 点杠花
-  ROUND_ACTION_GANG_PAO_HU    = 12;  // 杠上炮胡
-  ROUND_ACTION_QIANG_GANG_HU  = 13;  // 抢杠胡
-  ROUND_ACTION_BEI_QIANG_GANG = 14;  // 被抢杠
-  ROUND_ACTION_CHA_DA_JIAO    = 15;  // 查大叫
+  ROUND_ACTION_NONE = 0;            // 未指定
+  ROUND_ACTION_AN_GANG = 1;         // 暗杠（下雨）
+  ROUND_ACTION_DIAN_GANG = 2;       // 点杠（刮风）
+  ROUND_ACTION_WAN_GANG = 3;        // 弯杠（刮风）
+  ROUND_ACTION_FANG_GANG = 4;       // 放杠
+  ROUND_ACTION_BEI_GANG = 5;        // 被杠
+  ROUND_ACTION_ZHUAN_YU = 6;        // 呼叫转移（转雨）
+  ROUND_ACTION_ZI_MO = 7;           // 自摸
+  ROUND_ACTION_JIE_PAO = 8;         // 接炮胡
+  ROUND_ACTION_DIAN_PAO = 9;        // 点炮
+  ROUND_ACTION_GANG_HUA = 10;       // 杠上花
+  ROUND_ACTION_DIAN_GANG_HUA = 11;  // 点杠花
+  ROUND_ACTION_GANG_PAO_HU = 12;    // 杠上炮胡
+  ROUND_ACTION_QIANG_GANG_HU = 13;  // 抢杠胡
+  ROUND_ACTION_BEI_QIANG_GANG = 14; // 被抢杠
+  ROUND_ACTION_CHA_DA_JIAO = 15;    // 查大叫
 }
 
 // 牌桌单局状态机枚举
 enum RoomPhase {
-  ROOM_PHASE_IDLE      = 0;  // 等待入座与全员准备
-  ROOM_PHASE_HUAN_PAI  = 1;  // 换三张阶段
-  ROOM_PHASE_DING_QUE  = 2;  // 定缺阶段
-  ROOM_PHASE_PLAYING   = 3;  // 行牌阶段
-  ROOM_PHASE_ROUND_END = 4;  // 小局结算展示等待下一局准备
+  ROOM_PHASE_IDLE = 0;      // 等待入座与全员准备
+  ROOM_PHASE_HUAN_PAI = 1;  // 换三张阶段
+  ROOM_PHASE_DING_QUE = 2;  // 定缺阶段
+  ROOM_PHASE_PLAYING = 3;   // 行牌阶段
+  ROOM_PHASE_ROUND_END = 4; // 小局结算展示等待下一局准备
 }
 
-// 录像回放动作类型枚举（三元组 [seat_index, replay_action, tile]）
+// 录像回放动作类型枚举（三元组 [seatIndex, replayAction, tile]）
 enum ReplayActionType {
-  REPLAY_ACTION_NONE    = 0;  // 占位
-  REPLAY_ACTION_CHU_PAI = 1;  // 出牌
-  REPLAY_ACTION_MO_PAI  = 2;  // 摸牌
-  REPLAY_ACTION_PENG    = 3;  // 碰牌
-  REPLAY_ACTION_GANG    = 4;  // 杠牌
-  REPLAY_ACTION_HU      = 5;  // 接炮/抢杠胡
-  REPLAY_ACTION_ZI_MO   = 6;  // 自摸胡
+  REPLAY_ACTION_NONE = 0;    // 占位
+  REPLAY_ACTION_CHU_PAI = 1; // 出牌
+  REPLAY_ACTION_MO_PAI = 2;  // 摸牌
+  REPLAY_ACTION_PENG = 3;    // 碰牌
+  REPLAY_ACTION_GANG = 4;    // 杠牌
+  REPLAY_ACTION_HU = 5;      // 接炮/抢杠胡
+  REPLAY_ACTION_ZI_MO = 6;   // 自摸胡
 }
-
-////////// 公共领域模型结构 //////////
 
 // 玩家简要档案信息
 message PlayerBrief {
-  int64     playerId   = 1;   // 玩家全局唯一数字ID（100001 起）
-  LoginType loginType  = 2;   // 登录方式（Debug / Wx）
-  string    loginName  = 3;   // 登录账号名（Wx 为 OpenID）
-  string    nickname   = 4;   // 玩家昵称
-  int32     sex        = 5;   // 性别（0=未知 1=男 2=女，影响报牌男女声）
-  string    headImgUrl = 6;   // 头像 URL
-  int32     level      = 7;   // 等级
-  int64     exp        = 8;   // 经验
-  int64     coins      = 9;   // 金币数
-  int64     gems       = 10;  // 房卡/钻石数
-  string    clientIp   = 11;  // 最近登录 IP（牌桌防作弊 IP 提示用）
+  int64 playerId = 1;      // 玩家全局唯一数字ID（100001 起）
+  LoginType loginType = 2; // 登录方式（Debug / Wx）
+  string loginName = 3;    // 登录账号名（Wx 为 OpenID）
+  string nickname = 4;     // 玩家昵称
+  int32 sex = 5;           // 性别（0=未知 1=男 2=女，影响报牌男女声）
+  string headImgUrl = 6;   // 头像 URL
+  int32 level = 7;         // 等级
+  int64 exp = 8;           // 经验
+  int64 coins = 9;         // 金币数
+  int64 gems = 10;         // 房卡/钻石数
+  string clientIp = 11;    // 最近登录 IP（牌桌防作弊 IP 提示用）
 }
 
-// 私人房间玩法规则配置（完整对应原版 babykylin_scmj 选项，档位取值由 Luban RoomRuleConfig 校验）
+// 私人房间玩法规则配置（档位取值由 Luban RoomRuleConfig 校验）
 message RoomConf {
-  GameType gameType        = 1;   // 玩法类型（血战到底 / 血流成河）
-  int32    baseScoreIndex  = 2;   // 底分档位索引（0->1分, 1->2分, 2->5分）
-  int32    baseScore       = 3;   // 实际底分值（服务端回填）
-  int32    zimoRule        = 4;   // 自摸规则（0=自摸加底, 1=自摸加番, 2=不加）
-  int32    dianGangHuaRule = 5;   // 点杠花规则（0=点炮/放炮, 1=自摸）
-  bool     huanSanZhang    = 6;   // 是否开启换三张
-  bool     jiangDui        = 7;   // 是否开启将对与龙七对/将七对
-  bool     menQing         = 8;   // 是否开启门清与中张
-  bool     tianDiHu        = 9;   // 是否开启天地胡
-  int32    maxFanIndex     = 10;  // 封顶番数档位索引（0->3番, 1->4番, 2->5番）
-  int32    maxFan          = 11;  // 实际封顶番数（服务端回填）
-  int32    maxGamesIndex   = 12;  // 局数档位索引（0->4局/2卡, 1->8局/3卡）
-  int32    maxGames        = 13;  // 实际总局数（服务端回填）
-  int64    creatorId       = 14;  // 房主玩家 ID
+  GameType gameType = 1;     // 玩法类型（血战到底 / 血流成河）
+  int32 baseScoreIndex = 2;  // 底分档位索引（0->1分, 1->2分, 2->5分）
+  int32 baseScore = 3;       // 实际底分值（服务端回填）
+  int32 zimoRule = 4;        // 自摸规则（0=自摸加底, 1=自摸加番, 2=不加）
+  int32 dianGangHuaRule = 5; // 点杠花规则（0=点炮/放炮, 1=自摸）
+  bool huanSanZhang = 6;     // 是否开启换三张
+  bool jiangDui = 7;         // 是否开启将对与龙七对/将七对
+  bool menQing = 8;          // 是否开启门清与中张
+  bool tianDiHu = 9;         // 是否开启天地胡
+  int32 maxFanIndex = 10;    // 封顶番数档位索引（0->3番, 1->4番, 2->5番）
+  int32 maxFan = 11;         // 实际封顶番数（服务端回填）
+  int32 maxGamesIndex = 12;  // 局数档位索引（0->4局/2卡, 1->8局/3卡）
+  int32 maxGames = 13;       // 实际总局数（服务端回填）
+  int64 creatorId = 14;      // 房主玩家 ID
 }
 
 // 房间座位基础信息（4 座位）
 message RoomSeatInfo {
-  int32  seatIndex  = 1;   // 座位号（0 ~ 3）
-  int64  playerId   = 2;   // 玩家 ID（0 表示空位，负数表示 AI 调试机器人）
-  string nickname   = 3;   // 玩家昵称
-  int32  sex        = 4;   // 性别（0=未知 1=男 2=女）
-  string headImgUrl = 5;   // 头像地址
-  string clientIp   = 6;   // 玩家 IP（同 IP 防作弊提示）
-  int32  score      = 7;   // 房间内累计总分
-  bool   online     = 8;   // 是否在线
-  bool   ready      = 9;   // 是否已准备
-  bool   isBot      = 10;  // 是否为服务端 AI 调试机器人
+  int32 seatIndex = 1;   // 座位号（0 ~ 3）
+  int64 playerId = 2;    // 玩家 ID（0 表示空位，负数表示 AI 调试机器人）
+  string nickname = 3;   // 玩家昵称
+  int32 sex = 4;         // 性别（0=未知 1=男 2=女）
+  string headImgUrl = 5; // 头像地址
+  string clientIp = 6;   // 玩家 IP（同 IP 防作弊提示）
+  int32 score = 7;       // 房间内累计总分
+  bool online = 8;       // 是否在线
+  bool ready = 9;        // 是否已准备
+  bool isBot = 10;       // 是否为服务端 AI 调试机器人
 }
 
 // 房间基础快照（建房、进房、重连统一返回）
 message RoomSnapshot {
-  string                roomId     = 1;  // 6 位数字房间号
-  string                roomUuid   = 2;  // 房间全局唯一 UUID
-  RoomConf              conf       = 3;  // 房间玩法规则配置
-  int32                 numOfGames = 4;  // 当前已开局数
-  repeated RoomSeatInfo seats      = 5;  // 固定 4 座位基础信息
+  string roomId = 1;               // 6 位数字房间号
+  string roomUuid = 2;             // 房间全局唯一 UUID
+  RoomConf conf = 3;               // 房间玩法规则配置
+  int32 numOfGames = 4;            // 当前已开局数
+  repeated RoomSeatInfo seats = 5; // 固定 4 座位基础信息
 }

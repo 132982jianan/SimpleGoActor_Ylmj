@@ -7,272 +7,264 @@ option go_package = "simplegoactor/server/common/proto/clientpb;clientpb";
 import "client/common.proto";
 import "client/error.proto";
 
-// ==================== 1. 牌桌操作上行请求与响应 ====================
-
 // 玩家准备请求
 message RoomReadyReq {
 }
 message RoomReadyResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 换三张选牌提交请求（须为同花色 3 张手牌）
 message RoomHuanPaiReq {
-  int32 tile1 = 1;  // 第 1 张牌 ID
-  int32 tile2 = 2;  // 第 2 张牌 ID
-  int32 tile3 = 3;  // 第 3 张牌 ID
+  int32 tile1 = 1; // 第 1 张牌 ID
+  int32 tile2 = 2; // 第 2 张牌 ID
+  int32 tile3 = 3; // 第 3 张牌 ID
 }
 message RoomHuanPaiResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 定缺提交请求
 message RoomDingQueReq {
-  TileSuit suit = 1;  // 定缺花色（TILE_SUIT_DOT / TILE_SUIT_BAMBOO / TILE_SUIT_CHARACTER）
+  TileSuit suit = 1; // 定缺花色（TILE_SUIT_DOT / TILE_SUIT_BAMBOO / TILE_SUIT_CHARACTER）
 }
 message RoomDingQueResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 出牌请求
 message RoomChuPaiReq {
-  int32 tile = 1;  // 打出的牌 ID（0 ~ 26）
+  int32 tile = 1; // 打出的牌 ID（0 ~ 26）
 }
 message RoomChuPaiResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 碰牌请求
 message RoomPengReq {
 }
 message RoomPengResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 杠牌请求（支持多杠候选时显式指定要杠的牌）
 message RoomGangReq {
-  int32 tile = 1;  // 要杠的牌 ID（0 ~ 26）
+  int32 tile = 1; // 要杠的牌 ID（0 ~ 26）
 }
 message RoomGangResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 胡牌请求
 message RoomHuReq {
 }
 message RoomHuResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 过牌请求（放弃当前碰/杠/胡）
 message RoomGuoReq {
 }
 message RoomGuoResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 未开局非房主退出房间请求
 message RoomLeaveReq {
 }
 message RoomLeaveResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 未开局房主直接解散房间请求
 message RoomDismissReq {
 }
 message RoomDismissResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 开局后发起中途投票解散请求
 message RoomDissolveStartReq {
 }
 message RoomDissolveStartResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 中途投票解散表态请求
 message RoomDissolveVoteReq {
-  bool agree = 1;  // true=同意解散, false=拒绝解散
+  bool agree = 1; // true=同意解散, false=拒绝解散
 }
 message RoomDissolveVoteResp {
-  ErrorCode code = 1;  // 错误码
+  ErrorCode code = 1; // 错误码
 }
 
 // 未开局房主添加 AI 调试机器人请求
 message RoomAddBotReq {
-  bool fillAll = 1;  // true=一键补满所有空位, false=仅补充 1 个机器人
+  bool fillAll = 1; // true=一键补满所有空位, false=仅补充 1 个机器人
 }
 message RoomAddBotResp {
-  ErrorCode code       = 1;  // 错误码
-  int32     addedCount = 2;  // 本次实际新增的机器人数量
+  ErrorCode code = 1;   // 错误码
+  int32 addedCount = 2; // 本次实际新增的机器人数量
 }
 
 // 未开局房主移除 AI 调试机器人请求
 message RoomRemoveBotReq {
-  bool  removeAll = 1;  // true=清空房内全部机器人, false=移除指定座位或最后一个机器人
-  int32 seatIndex = 2;  // 可选指定座位号（-1 表示自动移除最后一个机器人）
+  bool removeAll = 1;  // true=清空房内全部机器人, false=移除指定座位或最后一个机器人
+  int32 seatIndex = 2; // 可选指定座位号（-1 表示自动移除最后一个机器人）
 }
 message RoomRemoveBotResp {
-  ErrorCode code         = 1;  // 错误码
-  int32     removedCount = 2;  // 本次实际移除的机器人数量
+  ErrorCode code = 1;     // 错误码
+  int32 removedCount = 2; // 本次实际移除的机器人数量
 }
-
-// ==================== 2. 房间座位与生命周期推送 ====================
 
 // 新玩家/机器人入座或断线重连回桌推送
 message RoomSeatJoinedPush {
-  RoomSeatInfo seat = 1;  // 入座或更新后的座位信息
+  RoomSeatInfo seat = 1; // 入座或更新后的座位信息
 }
 
 // 未开局玩家/机器人离座推送
 message RoomSeatLeftPush {
-  int32 seatIndex = 1;  // 离座的座位号
-  int64 playerId  = 2;  // 离座玩家 ID
+  int32 seatIndex = 1; // 离座的座位号
+  int64 playerId = 2;  // 离座玩家 ID
 }
 
 // 座位在线/离线状态变更推送
 message RoomSeatStatePush {
-  int64 playerId = 1;  // 玩家 ID
-  bool  online   = 2;  // true=上线, false=离线
+  int64 playerId = 1; // 玩家 ID
+  bool online = 2;    // true=上线, false=离线
 }
 
 // 座位准备状态变更推送
 message RoomSeatReadyPush {
-  int64 playerId = 1;  // 玩家 ID
-  bool  ready    = 2;  // true=已准备
+  int64 playerId = 1; // 玩家 ID
+  bool ready = 2;     // true=已准备
 }
 
 // 房间解散通知推送（房主未开局解散或管理员在 Insight 强制解散）
 message RoomDismissedPush {
-  string roomId = 1;  // 房间号
-  string reason = 2;  // 解散原因文案
+  string roomId = 1; // 房间号
+  string reason = 2; // 解散原因文案
 }
-
-// ==================== 3. 单局发牌、换三张与定缺推送 ====================
 
 // 当前局数更新推送
 message RoomGameNumPush {
-  int32 numOfGames = 1;  // 当前已开局数（1 起）
+  int32 numOfGames = 1; // 当前已开局数（1 起）
 }
 
 // 单局开始推送
 message RoomGameBeginPush {
-  int32 buttonSeat = 1;  // 本局庄家座位号（0 ~ 3）
+  int32 buttonSeat = 1; // 本局庄家座位号（0 ~ 3）
 }
 
 // 下发己方手牌推送（开局发牌 / 换三张完成后刷新）
 message RoomHoldsPush {
-  repeated int32 holds = 1;  // 己方当前手牌列表（牌 ID 0 ~ 26）
+  repeated int32 holds = 1; // 己方当前手牌列表（牌 ID 0 ~ 26）
 }
 
 // 进入换三张阶段通知推送
 message RoomHuanPaiStartPush {
-  repeated int32 suggestedTiles = 1;  // 服务端智能推荐的 3 张同花色牌（便于前端默认高亮）
+  repeated int32 suggestedTiles = 1; // 服务端智能推荐的 3 张同花色牌（便于前端默认高亮）
 }
 
 // 某座位提交换三张选牌通知推送
 message RoomHuanPaiNotifyPush {
-  int32          seatIndex = 1;  // 提交选牌的座位号
-  repeated int32 huanTiles = 2;  // 仅当为本人时下发明牌，他家为空列表
+  int32 seatIndex = 1;          // 提交选牌的座位号
+  repeated int32 huanTiles = 2; // 仅当为本人时下发明牌，他家为空列表
 }
 
 // 换三张完成推送
 message RoomHuanPaiOverPush {
-  HuanPaiMethod  method        = 1;  // 本局交换方向（对家/下家/上家）
-  repeated int32 receivedTiles = 2;  // 本人新换进来的 3 张牌（用于高亮动画）
+  HuanPaiMethod method = 1;         // 本局交换方向（对家/下家/上家）
+  repeated int32 receivedTiles = 2; // 本人新换进来的 3 张牌（用于高亮动画）
 }
 
 // 进入定缺阶段通知推送
 message RoomDingQueStartPush {
-  TileSuit suggestedSuit = 1;  // 服务端推荐的定缺花色（张数最少花色）
+  TileSuit suggestedSuit = 1; // 服务端推荐的定缺花色（张数最少花色）
 }
 
 // 某座位完成定缺通知推送（未公开花色）
 message RoomDingQueNotifyPush {
-  int64 playerId  = 1;  // 已定缺玩家 ID
-  int32 seatIndex = 2;  // 座位号
+  int64 playerId = 1;  // 已定缺玩家 ID
+  int32 seatIndex = 2; // 座位号
 }
 
 // 四家定缺全部完成并公开花色推送
 message RoomDingQueFinishPush {
-  repeated TileSuit suits = 1;  // 按座位 0..3 顺序对应的定缺花色
+  repeated TileSuit suits = 1; // 按座位 0..3 顺序对应的定缺花色
 }
 
 // 正式进入行牌阶段推送
 message RoomPlayingPush {
 }
 
-// ==================== 4. 行牌、碰杠胡与过牌推送 ====================
-
 // 牌墙剩余牌张数推送
 message RoomMjCountPush {
-  int32 remainCount = 1;  // 剩余可摸牌张数
+  int32 remainCount = 1; // 剩余可摸牌张数
 }
 
 // 轮次变更推送
 message RoomTurnPush {
-  int64 turnPlayerId = 1;  // 当前轮到出牌的玩家 ID
-  int32 turnSeat     = 2;  // 当前轮到出牌的座位号
-  int32 countdownSec = 3;  // 视觉倒计时秒数（读 Luban，默认 15s）
+  int64 turnPlayerId = 1; // 当前轮到出牌的玩家 ID
+  int32 turnSeat = 2;     // 当前轮到出牌的座位号
+  int32 countdownSec = 3; // 视觉倒计时秒数（读 Luban，默认 15s）
 }
 
 // 己方摸牌推送
 message RoomMoPaiPush {
-  int32 tile = 1;  // 摸到的牌 ID
+  int32 tile = 1; // 摸到的牌 ID
 }
 
 // 某座位出牌广播推送
 message RoomChuPaiNotifyPush {
-  int64 playerId  = 1;  // 出牌玩家 ID
-  int32 seatIndex = 2;  // 出牌座位号
-  int32 tile      = 3;  // 打出的牌 ID
+  int64 playerId = 1;  // 出牌玩家 ID
+  int32 seatIndex = 2; // 出牌座位号
+  int32 tile = 3;      // 打出的牌 ID
 }
 
 // 碰/杠/胡操作提示推送（定向发给拥有操作权的玩家）
 message RoomActionPush {
-  int32          seatIndex  = 1;  // 有操作权的座位号
-  int32          targetTile = 2;  // 触发操作的目标牌 ID（自摸/暗杠时为摸到的牌或 -1）
-  bool           canPeng    = 3;  // 是否可碰
-  bool           canGang    = 4;  // 是否可杠
-  repeated int32 gangTiles  = 5;  // 可杠的候选牌列表（暗杠/弯杠可能有多个）
-  bool           canHu      = 6;  // 是否可胡
+  int32 seatIndex = 1;          // 有操作权的座位号
+  int32 targetTile = 2;         // 触发操作的目标牌 ID（自摸/暗杠时为摸到的牌或 -1）
+  bool canPeng = 3;             // 是否可碰
+  bool canGang = 4;             // 是否可杠
+  repeated int32 gangTiles = 5; // 可杠的候选牌列表（暗杠/弯杠可能有多个）
+  bool canHu = 6;               // 是否可胡
 }
 
 // 碰牌广播推送
 message RoomPengNotifyPush {
-  int64 playerId  = 1;  // 碰牌玩家 ID
-  int32 seatIndex = 2;  // 碰牌座位号
-  int32 tile      = 3;  // 碰的牌 ID
+  int64 playerId = 1;  // 碰牌玩家 ID
+  int32 seatIndex = 2; // 碰牌座位号
+  int32 tile = 3;      // 碰的牌 ID
 }
 
 // 喊杠前置提示推送（抢杠判定或杠特效播放用）
 message RoomHanGangNotifyPush {
-  int32 seatIndex = 1;  // 喊杠座位号
+  int32 seatIndex = 1; // 喊杠座位号
 }
 
 // 杠牌广播推送
 message RoomGangNotifyPush {
-  int64    playerId  = 1;  // 杠牌玩家 ID
-  int32    seatIndex = 2;  // 杠牌座位号
-  int32    tile      = 3;  // 杠的牌 ID
-  GangType gangType  = 4;  // 杠牌类型（暗杠/点杠/弯杠）
+  int64 playerId = 1;    // 杠牌玩家 ID
+  int32 seatIndex = 2;   // 杠牌座位号
+  int32 tile = 3;        // 杠的牌 ID
+  GangType gangType = 4; // 杠牌类型（暗杠/点杠/弯杠）
 }
 
 // 胡牌广播推送（血战到底 / 血流成河均适用）
 message RoomHuPush {
-  int32 seatIndex = 1;  // 胡牌座位号
-  int32 huTile    = 2;  // 胡的那张牌 ID
-  bool  isZimo    = 3;  // 是否自摸
-  int32 fromSeat  = 4;  // 点炮/被抢杠座位号（自摸为 -1）
+  int32 seatIndex = 1; // 胡牌座位号
+  int32 huTile = 2;    // 胡的那张牌 ID
+  bool isZimo = 3;     // 是否自摸
+  int32 fromSeat = 4;  // 点炮/被抢杠座位号（自摸为 -1）
 }
 
 // 他家均放弃后牌正式落入弃牌河推送
 message RoomGuoNotifyPush {
-  int64 playerId  = 1;  // 原出牌玩家 ID
-  int32 seatIndex = 2;  // 原出牌座位号
-  int32 tile      = 3;  // 落入弃牌河的牌 ID
+  int64 playerId = 1;  // 原出牌玩家 ID
+  int32 seatIndex = 2; // 原出牌座位号
+  int32 tile = 3;      // 落入弃牌河的牌 ID
 }
 
 // 己方点击「过」后的确认推送（关闭前端操作栏）
@@ -281,124 +273,124 @@ message RoomGuoResultPush {
 
 // 过胡拦截提示推送（未轮到自己摸牌前不能胡同一张/更低番牌）
 message RoomGuoHuPush {
-  string message = 1;  // 提示文案（默认 "过胡"）
+  string message = 1; // 提示文案（默认 "过胡"）
 }
 
-// ==================== 5. 结算、断线同步与投票解散推送 ====================
-
-// 小局内单条算分事件明细（刮风/下雨/转雨/自摸/接炮/查叫等）
-message RoundActionItem {
-  RoundActionType actionType = 1;  // 动作类型
-  repeated int32  targets    = 2;  // 支付/关联目标座位列表
-  int32           score      = 3;  // 单项得分或赔付分
-}
-
-// 血流成河单次胡牌明细（血战最多 1 条，血流可多条）
-message HuDetailInfo {
-  int32           tile       = 1;   // 胡的牌 ID
-  bool            isHuPai    = 2;   // true=胡牌方, false=放炮方
-  bool            isZimo     = 3;   // 是否自摸
-  int32           targetSeat = 4;   // 点炮/接炮对象座位号（自摸为 -1）
-  HuPattern       pattern    = 5;   // 基础牌型（平胡/对对胡/七对/龙七对/将对/将七对）
-  RoundActionType actionType = 6;   // 胡牌方式（自摸/接炮/杠上花/抢杠胡/查大叫等）
-  int32           fan        = 7;   // 本次胡牌最终番数（封顶后）
-  int32           numOfGen   = 8;   // 根数量
-  bool            isHaiDiHu  = 9;   // 是否海底捞月
-  bool            isTianHu   = 10;  // 是否天胡
-  bool            isDiHu     = 11;  // 是否地胡
-}
-
-// 小局单座位结算详情
-message RoundSeatResult {
-  int32                    seatIndex    = 1;   // 座位号
-  int64                    playerId     = 2;   // 玩家 ID
-  string                   nickname     = 3;   // 昵称
-  repeated int32           holds        = 4;   // 结算摊牌手牌
-  repeated int32           pengs        = 5;   // 碰牌列表
-  repeated int32           anGangs      = 6;   // 暗杠列表
-  repeated int32           dianGangs    = 7;   // 点杠列表
-  repeated int32           wanGangs     = 8;   // 弯杠列表
-  int32                    score        = 9;   // 本小局净输赢分
-  int32                    totalScore   = 10;  // 房间内累计总分
-  bool                     hued         = 11;  // 本局是否胡过牌
-  HuPattern                pattern      = 12;  // 血战主牌型（血流见 hu_info_list）
-  int32                    fan          = 13;  // 血战最终番数
-  int32                    numOfGen     = 14;  // 根总数
-  bool                     isQingYiSe   = 15;  // 是否清一色
-  bool                     isMenQing    = 16;  // 是否门清
-  bool                     isZhongZhang = 17;  // 是否中张
-  bool                     isJinGouHu   = 18;  // 是否金钩胡
-  bool                     isHaiDiHu    = 19;  // 是否海底捞月
-  bool                     isTianHu     = 20;  // 是否天胡
-  bool                     isDiHu       = 21;  // 是否地胡
-  bool                     isGangHu     = 22;  // 是否杠上花/杠上炮
-  bool                     isQiangGang  = 23;  // 是否抢杠胡
-  repeated RoundActionItem actions      = 24;  // 本局算分明细列表
-  repeated HuDetailInfo    huInfoList   = 25;  // 多次胡牌记录（血流核心展示字段）
-}
-
-// 大局总结算单座位统计（对应原版 GameResult.js）
-message RoomFinalSeatStat {
-  int32  seatIndex   = 1;   // 座位号
-  int64  playerId    = 2;   // 玩家 ID
-  string nickname    = 3;   // 昵称
-  int32  totalScore  = 4;   // 大局最终总分
-  int32  numZimo     = 5;   // 累计自摸次数
-  int32  numJiePao   = 6;   // 累计接炮次数
-  int32  numDianPao  = 7;   // 累计点炮次数
-  int32  numAnGang   = 8;   // 累计暗杠次数
-  int32  numMingGang = 9;   // 累计明杠次数（点杠+弯杠）
-  int32  numChaJiao  = 10;  // 累计被查大叫次数
-}
-
-// 小局结束推送（若大局打满或中途强制解散，is_room_over=true 且附带 final_stats）
+// 小局结束推送（若大局打满或中途强制解散，isRoomOver=true 且附带 finalStats）
 message RoomRoundOverPush {
-  bool                       isRoomOver = 1;  // 是否整场大局已结束
-  bool                       forceEnd   = 2;  // 是否因投票解散/管理员强解提前结束
-  repeated RoundSeatResult   results    = 3;  // 本小局 4 家结算明细
-  repeated RoomFinalSeatStat finalStats = 4;  // 大局总结算统计（仅 is_room_over=true 时非空）
+  bool isRoomOver = 1;                       // 是否整场大局已结束
+  bool forceEnd = 2;                         // 是否因投票解散/管理员强解提前结束
+  repeated RoundSeatResult results = 3;      // 本小局 4 家结算明细
+  repeated RoomFinalSeatStat finalStats = 4; // 大局总结算统计（仅 isRoomOver=true 时非空）
 }
 
-// 断线重连单座位牌面同步快照
-message SyncSeatState {
-  int32                 seatIndex   = 1;   // 座位号
-  int32                 holdsCount  = 2;   // 手牌张数（他家渲染背面牌用）
-  repeated int32        holds       = 3;   // 手牌明牌（仅本人或已摊牌时下发）
-  repeated int32        folds       = 4;   // 弃牌河牌列表
-  repeated int32        pengs       = 5;   // 碰牌列表
-  repeated int32        anGangs     = 6;   // 暗杠列表
-  repeated int32        dianGangs   = 7;   // 点杠列表
-  repeated int32        wanGangs    = 8;   // 弯杠列表
-  TileSuit              dingQueSuit = 9;   // 定缺花色（未定缺为 TILE_SUIT_UNSET）
-  bool                  hued        = 10;  // 是否已胡牌
-  bool                  isZimo      = 11;  // 是否自摸胡
-  repeated HuDetailInfo huInfoList  = 12;  // 血流胡牌历史
-  bool                  huanPaiDone = 13;  // 换三张阶段是否已提交选牌
-  repeated int32        huanTiles   = 14;  // 本人已提交的换牌（他家为空）
-}
-
-// 断线重连全量牌局同步推送（对应原版 game_sync_push）
+// 断线重连全量牌局同步推送
 message RoomGameSyncPush {
-  RoomPhase              phase          = 1;   // 当前单局状态机阶段
-  int32                  remainMjCount  = 2;   // 牌墙剩余张数
-  int32                  buttonSeat     = 3;   // 庄家座位号
-  int32                  turnSeat       = 4;   // 当前出牌轮次座位号
-  int32                  lastChuPai     = 5;   // 当前桌上刚打出的牌 ID（无则为 -1）
-  int32                  lastChuSeat    = 6;   // 最近出牌座位号（无则为 -1）
-  HuanPaiMethod          huanPaiMethod  = 7;   // 换三张方向（HUAN_PAI_NONE 表示未发生）
-  repeated SyncSeatState seats          = 8;   // 固定 4 座位牌面同步数据
-  RoomActionPush         pendingAction  = 9;   // 若本人当前有待处理碰/杠/胡操作则附带
-  RoomDissolveNoticePush dissolveNotice = 10;  // 若房间正在投票解散则附带投票进度
+  RoomPhase phase = 1;                        // 当前单局状态机阶段
+  int32 remainMjCount = 2;                    // 牌墙剩余张数
+  int32 buttonSeat = 3;                       // 庄家座位号
+  int32 turnSeat = 4;                         // 当前出牌轮次座位号
+  int32 lastChuPai = 5;                       // 当前桌上刚打出的牌 ID（无则为 -1）
+  int32 lastChuSeat = 6;                      // 最近出牌座位号（无则为 -1）
+  HuanPaiMethod huanPaiMethod = 7;            // 换三张方向（HUAN_PAI_NONE 表示未发生）
+  repeated SyncSeatState seats = 8;           // 固定 4 座位牌面同步数据
+  RoomActionPush pendingAction = 9;           // 若本人当前有待处理碰/杠/胡操作则附带
+  RoomDissolveNoticePush dissolveNotice = 10; // 若房间正在投票解散则附带投票进度
 }
 
 // 投票解散进度推送
 message RoomDissolveNoticePush {
-  int32         remainSec     = 1;  // 剩余自动同意倒计时（秒）
-  int32         initiatorSeat = 2;  // 发起解散投票的座位号
-  repeated bool states        = 3;  // 4 座位同意状态（true=已同意, false=待表态）
+  int32 remainSec = 1;      // 剩余自动同意倒计时（秒）
+  int32 initiatorSeat = 2;  // 发起解散投票的座位号
+  repeated bool states = 3; // 4 座位同意状态（true=已同意, false=待表态）
 }
 
 // 投票解散取消推送
 message RoomDissolveCancelPush {
-  int32 rejectSeat = 1;  // 拒绝解散的座位号
+  int32 rejectSeat = 1; // 拒绝解散的座位号
+}
+
+//////////下面是一些结构//////////
+
+// 小局内单条算分事件明细（刮风/下雨/转雨/自摸/接炮/查叫等）
+message RoundActionItem {
+  RoundActionType actionType = 1; // 动作类型
+  repeated int32 targets = 2;     // 支付/关联目标座位列表
+  int32 score = 3;                // 单项得分或赔付分
+}
+
+// 血流成河单次胡牌明细（血战最多 1 条，血流可多条）
+message HuDetailInfo {
+  int32 tile = 1;                 // 胡的牌 ID
+  bool isHuPai = 2;               // true=胡牌方, false=放炮方
+  bool isZimo = 3;                // 是否自摸
+  int32 targetSeat = 4;           // 点炮/接炮对象座位号（自摸为 -1）
+  HuPattern pattern = 5;          // 基础牌型（平胡/对对胡/七对/龙七对/将对/将七对）
+  RoundActionType actionType = 6; // 胡牌方式（自摸/接炮/杠上花/抢杠胡/查大叫等）
+  int32 fan = 7;                  // 本次胡牌最终番数（封顶后）
+  int32 numOfGen = 8;             // 根数量
+  bool isHaiDiHu = 9;             // 是否海底捞月
+  bool isTianHu = 10;             // 是否天胡
+  bool isDiHu = 11;               // 是否地胡
+}
+
+// 小局单座位结算详情
+message RoundSeatResult {
+  int32 seatIndex = 1;                   // 座位号
+  int64 playerId = 2;                    // 玩家 ID
+  string nickname = 3;                   // 昵称
+  repeated int32 holds = 4;              // 结算摊牌手牌
+  repeated int32 pengs = 5;              // 碰牌列表
+  repeated int32 anGangs = 6;            // 暗杠列表
+  repeated int32 dianGangs = 7;          // 点杠列表
+  repeated int32 wanGangs = 8;           // 弯杠列表
+  int32 score = 9;                       // 本小局净输赢分
+  int32 totalScore = 10;                 // 房间内累计总分
+  bool hued = 11;                        // 本局是否胡过牌
+  HuPattern pattern = 12;                // 血战主牌型（血流见 huInfoList）
+  int32 fan = 13;                        // 血战最终番数
+  int32 numOfGen = 14;                   // 根总数
+  bool isQingYiSe = 15;                  // 是否清一色
+  bool isMenQing = 16;                   // 是否门清
+  bool isZhongZhang = 17;                // 是否中张
+  bool isJinGouHu = 18;                  // 是否金钩胡
+  bool isHaiDiHu = 19;                   // 是否海底捞月
+  bool isTianHu = 20;                    // 是否天胡
+  bool isDiHu = 21;                      // 是否地胡
+  bool isGangHu = 22;                    // 是否杠上花/杠上炮
+  bool isQiangGang = 23;                 // 是否抢杠胡
+  repeated RoundActionItem actions = 24; // 本局算分明细列表
+  repeated HuDetailInfo huInfoList = 25; // 多次胡牌记录（血流核心展示字段）
+}
+
+// 大局总结算单座位统计
+message RoomFinalSeatStat {
+  int32 seatIndex = 1;   // 座位号
+  int64 playerId = 2;    // 玩家 ID
+  string nickname = 3;   // 昵称
+  int32 totalScore = 4;  // 大局最终总分
+  int32 numZimo = 5;     // 累计自摸次数
+  int32 numJiePao = 6;   // 累计接炮次数
+  int32 numDianPao = 7;  // 累计点炮次数
+  int32 numAnGang = 8;   // 累计暗杠次数
+  int32 numMingGang = 9; // 累计明杠次数（点杠+弯杠）
+  int32 numChaJiao = 10; // 累计被查大叫次数
+}
+
+// 断线重连单座位牌面同步快照
+message SyncSeatState {
+  int32 seatIndex = 1;                   // 座位号
+  int32 holdsCount = 2;                  // 手牌张数（他家渲染背面牌用）
+  repeated int32 holds = 3;              // 手牌明牌（仅本人或已摊牌时下发）
+  repeated int32 folds = 4;              // 弃牌河牌列表
+  repeated int32 pengs = 5;              // 碰牌列表
+  repeated int32 anGangs = 6;            // 暗杠列表
+  repeated int32 dianGangs = 7;          // 点杠列表
+  repeated int32 wanGangs = 8;           // 弯杠列表
+  TileSuit dingQueSuit = 9;              // 定缺花色（未定缺为 TILE_SUIT_UNSET）
+  bool hued = 10;                        // 是否已胡牌
+  bool isZimo = 11;                      // 是否自摸胡
+  repeated HuDetailInfo huInfoList = 12; // 血流胡牌历史
+  bool huanPaiDone = 13;                 // 换三张阶段是否已提交选牌
+  repeated int32 huanTiles = 14;         // 本人已提交的换牌（他家为空）
 }
